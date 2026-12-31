@@ -166,7 +166,7 @@ function song(main, id, qs) {
     ${lctx.html}
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     <div class="acts"><button class="sq" id="fav">${icon('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
-    ${s.audio ? `<section class="player"><iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>${s.wma ? `<p>${t('wma')} <a href="${drive(s.audio)}view" target="_blank" rel="noopener">${t('openDrive')}</a></p>` : ''}</section>` : ''}
+    ${s.audio ? `<section class="player">${s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : ''}
     ${s.prog ? `<div class="seg tabs" role="group">${[['chords', 1], ['practice', 1], ['sheet', s.chords], ['lyrics', s.lyrics]].filter(x => x[1]).map(([k]) => `<button data-tab="${k}">${t(k)}</button>`).join('')}</div>
     <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
 

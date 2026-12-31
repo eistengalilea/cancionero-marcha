@@ -216,3 +216,4 @@ input[type=range]{accent-color:var(--chord)}
   .tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.tabs button:nth-child(odd){border-left:0}.tabs button:nth-child(n+3){border-top:1px solid var(--line)}
   .filters .seg{width:100%}.filters .seg button{flex:1;padding:.55rem .4rem;font-size:.95rem}
 }
+@media(max-width:25rem){.brand{font-size:.98rem}.brand svg{width:1.4rem}.top .txt{padding:.3rem;font-size:.95rem}.top{padding-inline:1rem}}
