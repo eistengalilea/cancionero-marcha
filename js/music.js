@@ -68,7 +68,7 @@ export function chordsIn(blocks) {
 }
 
 /* ---------- PDF: trozos de texto con posición -> líneas -> ChordPro ---------- */
-const DECOR = /^(?:\(?\d+\s*[xX]\)?|\(?[xX]\s*\d+\)?|\(?bis\)?|[-–—|\/().,:]+|intro:?|instrumental:?|final:?|solo:?|ponte:?|interl[úu]dio:?)$/i;
+const DECOR = /^(?:\(?\+\d\)?|\(?\d+\s*[xX]\)?|\(?[xX]\s*\d+\)?|\(?bis\)?|[-–—|\/().,:]+|intro:?|instrumental:?|final:?|solo:?|ponte:?|interl[úu]dio:?)$/i;
 const strip = t => t.replace(/^[([]+(?=[A-G])/, '').replace(/[)\],.;:]+$/, m => (m.includes(')') && t.includes('(') && isChord(t) ? m : ''));
 
 /** items: [texto, x, y, ancho, alto, fuente] tal como los entrega pdf.js */
@@ -96,6 +96,11 @@ export function linesFrom(items) {
   });
 }
 
+// Acordes escritos dentro de la propia línea de letra. «Em», «E» y «A» sueltos son palabras en portugués.
+function inlineChords(text) {
+  const k = text.split(/(\s+)/), ok = i => k[i] !== undefined && isChord(strip(k[i])), sure = w => /[\d#]|^[ABCDFG]m/.test(w);
+  return k.map((w, i) => (ok(i) && (sure(strip(w)) || ((ok(i - 2) || ok(i + 2)) && [k[i - 2], k[i + 2]].some(x => x && isChord(strip(x)) && (sure(strip(x)) || /^[BCDFG]/.test(x))))) ? `[${strip(w)}]` : w)).join('');
+}
 const isShout = t => { const l = t.replace(/[^\p{L}]/gu, ''); return l.length > 3 && l === l.toUpperCase(); };
 
 export function pdfToChordPro(pages) {
@@ -111,7 +116,7 @@ export function pdfToChordPro(pages) {
       prevY = l.y;
       if (l.isChords) { flush(); pending = l; continue; }
       setChorus(isShout(l.text));
-      if (!pending) { out.push(l.text); continue; }
+      if (!pending) { out.push(inlineChords(l.text)); continue; }
       const start = l.text.length - l.text.trimStart().length;
       let s = '', at = 0;
       for (const c of pending.chords) {

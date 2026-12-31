@@ -287,3 +287,6 @@ b,.s-t,.song .s-m em{font-weight:600}
 #theme{background:none;color:var(--ink);border-color:transparent}
 @media(max-width:40rem){.way{grid-template-columns:1fr 1fr;row-gap:1.5rem}.way span{font-size:1rem;display:block}.way li{padding-right:.9rem}}
 @media(max-width:23rem){.brand span{display:none}.top nav{font-size:.85rem}.top nav a{padding:.5rem .6rem}.filters .seg{overflow:visible;display:grid;grid-template-columns:1fr 1fr}}
+.dls{display:flex;flex-wrap:wrap;gap:.5rem .6rem;align-items:center;margin:.9rem 0 1rem}.dls span{color:var(--soft);margin-right:.3rem}.dls .btn{min-height:2.5rem;font-size:.95rem}
+.imp summary{cursor:pointer;font-weight:500}.pdf{height:min(92dvh,72rem)}
+@media print{.dls{display:none}}

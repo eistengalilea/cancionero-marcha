@@ -54,3 +54,10 @@ test('cambios marcados: caben en un enlace sin perder precisión', async () => {
   const { encodeTaps, decodeTaps } = await import('../js/play.js');
   assert.deepEqual(decodeTaps(encodeTaps([1.2, 3.4, 0.5])), [1.2, 3.4, 0.5]); assert.deepEqual(decodeTaps(''), []);
 });
+test('PDF: acordes mezclados con la letra, sin confundir palabras portuguesas', () => {
+  const l = t => [t, 50, 700, t.length * 6, 12];
+  const one = t => pdfToChordPro([[l(t)]]).trim();
+  assert.equal(one('Em ti a vida'), 'Em ti a vida');
+  assert.equal(one('E A vida'), 'E A vida');
+  assert.equal(one('Am7 D7 murmurar'), '[Am7] [D7] murmurar');
+});

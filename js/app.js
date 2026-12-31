@@ -161,13 +161,15 @@ function lineHtml(parts, show) {
 }
 
 /* ---------- Canción ---------- */
+const dl = id => `https://drive.google.com/uc?export=download&id=${id}`;
+const tabName = k => t(k === 'sheet' ? (DRIVE_API_KEY ? 'sheetPdf' : 'both') : k === 'chords' ? (DRIVE_API_KEY ? 'both' : 'chordsTone') : k);
 const drive = id => `https://drive.google.com/file/d/${id}/`;
 function song(main, id, qs) {
   const s = byId.get(id);
   if (!s) { main.innerHTML = `<div class="wrap"><p class="empty">${t('notFound')} <a href="#/canciones">${t('songs')}</a></p></div>`; return; }
   document.title = `${s.title} · Cancionero MarCha`;
   store.set('recent', [id, ...store.get('recent', []).filter(x => x !== id)].slice(0, 12));
-  const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: s.prog ? (qs.get('r') ? 'practice' : 'chords') : 'audio', blocks: null, local: false, note: '' };
+  const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: s.prog ? (qs.get('r') ? 'practice' : (DRIVE_API_KEY || store.get('sheet.' + id, null) || qs.has('t') || qs.has('c')) ? 'chords' : 'sheet') : 'audio', blocks: null, local: false, note: '' };
   const lctx = listContext(qs, id);
 
   main.innerHTML = `<article class="wrap sheet">
@@ -175,7 +177,8 @@ function song(main, id, qs) {
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
     ${s.audio ? `<section class="player">${s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : ''}
-    ${s.prog ? `<div class="seg tabs" role="group">${[['chords', 1], ['practice', 1], ['sheet', s.chords], ['lyrics', s.lyrics]].filter(x => x[1]).map(([k]) => `<button data-tab="${k}">${t(k)}</button>`).join('')}</div>
+    ${s.prog ? `<div class="seg tabs" role="group">${(DRIVE_API_KEY ? ['chords', 'practice', 'sheet', 'lyrics'] : ['sheet', 'chords', 'practice', 'lyrics']).filter(k => k !== 'lyrics' || s.lyrics).map(k => `<button data-tab="${k}">${tabName(k)}</button>`).join('')}</div>
+    <p class="dls"><span>${t('dlPdf')}</span><a class="btn" href="${dl(s.chords)}" target="_blank" rel="noopener">${t('dlChords')}</a>${s.lyrics ? `<a class="btn" href="${dl(s.lyrics)}" target="_blank" rel="noopener">${t('lyrics')}</a>` : ''}</p>
     <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
 
   const favBtn = () => { const on = store.get('favs', []).includes(id), b = $('#fav'); b.setAttribute('aria-pressed', on); b.title = on ? t('unfav') : t('fav'); b.setAttribute('aria-label', t('fav')); };
@@ -185,7 +188,7 @@ function song(main, id, qs) {
   $('#share').onclick = () => share(link(), s.title);
   const link = () => { const p = new URLSearchParams(); if (st.tr) p.set('t', st.tr); if (st.capo) p.set('c', st.capo); return location.href.split('#')[0] + `#/c/${id}` + (p.size ? '?' + p : ''); };
   if (!s.prog) return;
-  $('#print').onclick = () => { st.tab = 'chords'; draw(); print(); };
+  $('#print').onclick = () => { if (st.tab === 'sheet' && !st.blocks) { window.open(drive(s.chords) + 'view', '_blank', 'noopener'); return; } st.tab = 'chords'; draw(); print(); };
   $('#slides').onclick = () => slides(st.blocks, s.title);
 
   // Los acordes que se muestran ya descuentan la cejilla: son las posturas que hay que hacer.
@@ -231,8 +234,8 @@ function song(main, id, qs) {
     }
     const count = {};
     b.innerHTML = `${st.note ? `<p class="note">${esc(st.note)}</p>` : ''}<div class="prog">` + s.prog.map(k => `<section class="blk ${k.t === 'refrao' ? 'cho' : ''}"><h2>${t(k.t)}${k.t === 'estrofe' && (count.e = (count.e || 0) + 1) ? ' ' + count.e : ''}</h2>${k.l.map(l => `<p>${l.split(' ').map(x => { const m = /^(\(?)(.*?)(\)?)$/.exec(x); return isChord(m[2]) ? `<b>${esc(m[1] + show(m[2]) + m[3])}</b>` : `<i>${esc(x)}</i>`; }).join(' ')}</p>`).join('')}</section>`).join('') + `</div>
-      <section class="imp"><h2>${t('importTitle')}</h2><p>${t('importText')}</p><p class="imp-b"><a class="btn" href="https://drive.google.com/uc?export=download&id=${s.chords}" target="_blank" rel="noopener">${t('download')}</a><label class="btn pri">${t('open')}<input type="file" accept="application/pdf,.pdf,.cho,.pro,.chordpro,.txt"></label></p></section>`;
-    $('.imp input').onchange = async e => {
+      ${DRIVE_API_KEY ? '' : `<details class="imp"><summary>${t('importTitle')}</summary><p>${t('importText')}</p><p class="imp-b"><a class="btn" href="https://drive.google.com/uc?export=download&id=${s.chords}" target="_blank" rel="noopener">${t('download')}</a><label class="btn pri">${t('open')}<input type="file" accept="application/pdf,.pdf,.cho,.pro,.chordpro,.txt"></label></p></details>`}`;
+    if ($('.imp input')) $('.imp input').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try {
         const text = /pdf$/i.test(f.name) || f.type === 'application/pdf' ? await readPdf(await f.arrayBuffer()) : await f.text();
