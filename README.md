@@ -38,4 +38,8 @@ Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los
 
 `npm start` abre la página en <http://localhost:8080> y `npm test` ejecuta las pruebas. No hay que compilar nada.
 
-`vendor/` contiene [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Las fuentes Bricolage Grotesque y Atkinson Hyperlegible tienen licencia SIL OFL.
+`vendor/` contiene [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Las fuentes Montserrat y Roboto tienen licencia SIL OFL.
+
+## Marca
+
+El diseño sigue el Manual de la Marca de MarCha: azul oscuro `#312A4E`, lila `#87689B`, naranja `#D37D00`, verde `#869830` y amarillo `#D5A53C`; Montserrat en títulos y Roboto en textos largos. Los trazados de `js/brand.js` son los vectores del manual: no se deben redibujar, deformar ni recolorear (solo azul, blanco o negro).

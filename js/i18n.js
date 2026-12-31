@@ -1,8 +1,8 @@
 const T = {
   es: {
     play:'Tocar', practice:'Tocar a tiempo', tempo:'Tempo', tap:'Marcar pulso', perChord:'Pulsos por acorde', strum:'Sonido', click:'Metrónomo', loop:'Repetir sección', rec:'Marcar mis cambios', recAgain:'Volver a marcar', recDone:'Terminar', hit:'Cambio de acorde', recHelp:'Pon el audio de arriba y pulsa el botón (o la barra espaciadora) en cada cambio de acorde.', useTaps:'Siguiendo los cambios que marcaste. Pulsa Tocar a la vez que empieza el primer acorde del audio.', shareTaps:'Compartir mis cambios', clearTaps:'Volver al tempo fijo', playHelp:'Los acordes avanzan a tempo fijo. Para seguir el ritmo real de la grabación, marca tú los cambios una vez y compártelos con tu grupo.', easy:'Fácil', easyT:'Buscar la cejilla con más acordes abiertos', easyIs:n=>n?`Cejilla en el traste ${n}: es la opción con más acordes abiertos`:'Sin cejilla ya es la opción con más acordes abiertos',
-    songs:'Canciones', lists:'Mis listas', tools:'Herramientas', suggest:'Sugerir canción', search:'Buscar por título, autor o acordes', searchBtn:'Buscar',
-    lead:'Himnos, acordes y audios de Marcha Compostela, listos para tocar.', anthems:'Un himno por curso', recent:'Vistas hace poco', browse:'Por momento', all:'Todas las canciones',
+    book:'Cancionero', songs:'Canciones', lists:'Mis listas', tools:'Herramientas', suggest:'Sugerir canción', search:'Buscar por título, autor o acordes', searchBtn:'Buscar',
+    lead:'Himnos, acordes y audios de MarCha Compostela, listos para tocar.', anthems:'Un himno por curso', recent:'Vistas hace poco', browse:'Por momento', all:'Todas las canciones',
     count:n=>`${n} ${n===1?'canción':'canciones'}`, none:'No hay canciones con ese criterio.', clear:'Quitar filtros', fAll:'Todas', fChords:'Con acordes', fAudio:'Con audio', fFav:'Favoritas',
     hino:'Himno', hinos:'Himnos', aleluia:'Aleluya', gloria:'Gloria', santo:'Santo', cordeiro:'Cordero de Dios', 'pai-nosso':'Padre nuestro', perdao:'Perdón', maria:'María', marista:'Maristas', infantil:'Infantil',
     chords:'Acordes', sheet:'Hoja original', lyrics:'Letra', audio:'Audio', tone:'Tono', original:'Tono original', capo:'Cejilla', noCapo:'Sin', notation:'Notación', show:'Mostrar', hide:'Ocultar', text:'Texto', columns:'Columnas', scroll:'Desplazar', stop:'Parar', speed:'Velocidad', instrument:'Instrumento', guitar:'Guitarra', uke:'Ukelele', piano:'Piano',
@@ -17,8 +17,8 @@ const T = {
   },
   pt: {
     play:'Tocar', practice:'Tocar a tempo', tempo:'Tempo', tap:'Marcar pulsação', perChord:'Tempos por acorde', strum:'Som', click:'Metrónomo', loop:'Repetir secção', rec:'Marcar as minhas mudanças', recAgain:'Marcar de novo', recDone:'Terminar', hit:'Mudança de acorde', recHelp:'Põe o áudio de cima a tocar e carrega no botão (ou na barra de espaços) em cada mudança de acorde.', useTaps:'A seguir as mudanças que marcaste. Carrega em Tocar quando começar o primeiro acorde do áudio.', shareTaps:'Partilhar as minhas mudanças', clearTaps:'Voltar ao tempo fixo', playHelp:'Os acordes avançam a tempo fixo. Para seguires o ritmo real da gravação, marca as mudanças uma vez e partilha-as com o teu grupo.', easy:'Fácil', easyT:'Procurar o capo com mais acordes abertos', easyIs:n=>n?`Capo na casa ${n}: é a opção com mais acordes abertos`:'Sem capo já é a opção com mais acordes abertos',
-    songs:'Músicas', lists:'As minhas listas', tools:'Ferramentas', suggest:'Sugerir música', search:'Pesquisar por título, autor ou acordes', searchBtn:'Pesquisar',
-    lead:'Hinos, acordes e áudios da Marcha Compostela, prontos a tocar.', anthems:'Um hino por ano', recent:'Vistas há pouco', browse:'Por momento', all:'Todas as músicas',
+    book:'Cancioneiro', songs:'Músicas', lists:'As minhas listas', tools:'Ferramentas', suggest:'Sugerir música', search:'Pesquisar por título, autor ou acordes', searchBtn:'Pesquisar',
+    lead:'Hinos, acordes e áudios da MarCha Compostela, prontos a tocar.', anthems:'Um hino por ano', recent:'Vistas há pouco', browse:'Por momento', all:'Todas as músicas',
     count:n=>`${n} ${n===1?'música':'músicas'}`, none:'Não há músicas com esse critério.', clear:'Limpar filtros', fAll:'Todas', fChords:'Com acordes', fAudio:'Com áudio', fFav:'Favoritas',
     hino:'Hino', hinos:'Hinos', aleluia:'Aleluia', gloria:'Glória', santo:'Santo', cordeiro:'Cordeiro de Deus', 'pai-nosso':'Pai Nosso', perdao:'Perdão', maria:'Maria', marista:'Maristas', infantil:'Infantil',
     chords:'Acordes', sheet:'Folha original', lyrics:'Letra', audio:'Áudio', tone:'Tom', original:'Tom original', capo:'Capo', noCapo:'Sem', notation:'Notação', show:'Mostrar', hide:'Ocultar', text:'Texto', columns:'Colunas', scroll:'Rolar', stop:'Parar', speed:'Velocidade', instrument:'Instrumento', guitar:'Guitarra', uke:'Ukulele', piano:'Piano',
@@ -36,4 +36,6 @@ let lang = localStorage.getItem('cm.lang') || (navigator.language.startsWith('pt
 document.documentElement.lang = lang;
 export const getLang = () => lang;
 export const t = (k, ...a) => (typeof T[lang][k] === 'function' ? T[lang][k](...a) : T[lang][k] ?? k);
+/** El mismo texto en el otro idioma: la marca titula siempre en los dos. */
+export const other = k => T[lang === 'es' ? 'pt' : 'es'][k];
 export function toggleLang() { lang = lang === 'es' ? 'pt' : 'es'; localStorage.setItem('cm.lang', lang); document.documentElement.lang = lang; }

@@ -1,4 +1,5 @@
-import { t, toggleLang } from './i18n.js';
+import { t, other, toggleLang } from './i18n.js';
+import { mark } from './brand.js';
 import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js';
 import { transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js';
 import { mountTools, stopTools } from './tools.js';
@@ -20,15 +21,22 @@ let songs = [], byId = new Map(), scrollTimer = null, leaveView = null;
 let toastTimer;
 function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), 2600); }
 
+// Iconos macizos y de esquinas redondeadas, como los símbolos del manual (blanco sobre círculo azul).
 const ICON = {
-  star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>', list:'<path d="M4 6h11M4 12h11M4 18h7M18 14v6M15 17h6"/>', share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/>', print:'<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>', slides:'<path d="M3 5h18v11H3zM12 16v4M8 20h8"/>', theme:'<path d="M12 4a8 8 0 1 0 0 16z" fill="currentColor"/><circle cx="12" cy="12" r="8"/>', search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  list:'<rect x="3" y="5" width="13" height="3" rx="1.5"/><rect x="3" y="10.5" width="13" height="3" rx="1.5"/><rect x="3" y="16" width="7" height="3" rx="1.5"/><path d="M16 13.5a1.5 1.5 0 0 1 3 0V16h2.500a1.5 1.5 0 0 1 0 3H19v2.500a1.5 1.5 0 0 1-3 0V19h-2.500a1.5 1.5 0 0 1 0-3H16z"/>',
+  share:'<path d="M12 1.800l5.6 5.600a1.5 1.5 0 0 1-2.1 2.100L13.5 7.500V15a1.5 1.5 0 0 1-3 0V7.500l-2 2a1.5 1.5 0 0 1-2.1-2.100z"/><path d="M4 11.500a1.5 1.5 0 0 1 3 0V18h10v-6.500a1.5 1.5 0 0 1 3 0V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  print:'<rect x="7" y="2.5" width="10" height="5" rx="1.2"/><path d="M4.5 8.500h15A2.5 2.5 0 0 1 22 11v5a2 2 0 0 1-2 2h-1v-4.500H5V18H4a2 2 0 0 1-2-2v-5a2.5 2.5 0 0 1 2.5-2.500z"/><rect x="7" y="15" width="10" height="6.5" rx="1.2"/>',
+  slides:'<rect x="2" y="3.5" width="20" height="13.5" rx="2.5"/><rect x="7" y="18.5" width="10" height="3" rx="1.5"/>',
+  theme:'<path d="M20.5 14.300A9 9 0 0 1 9.7 3.500a1 1 0 0 0-1.3-1.2 10.2 10.2 0 1 0 13.3 13.3 1 1 0 0 0-1.2-1.300z"/>',
+  search:'<path fill-rule="evenodd" d="M10.5 2.500a8 8 0 1 0 4.7 14.500l4 4a1.5 1.5 0 0 0 2.1-2.100l-4-4A8 8 0 0 0 10.5 2.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/>',
 };
+const both = k => `${t(k)}${other(k) !== t(k) ? `<i>${other(k)}</i>` : ''}`;
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- Marco ---------- */
 function frame(route) {
   const nav = [['canciones', 'songs'], ['listas', 'lists'], ['herramientas', 'tools']];
-  $('#top').innerHTML = `<a class="skip" href="#main">${t('songs')}</a><a class="brand" href="#/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 20h24M20 9l11 11-11 11"/></svg><span>Cancionero<b>MarCha</b></span></a>
+  $('#top').innerHTML = `<a class="skip" href="#main">${t('songs')}</a><a class="brand" href="#/" aria-label="MarCha, ${t('book')}">${mark('word')}<span>${t('book')}<i>${other('book')}</i></span></a>
   <nav>${nav.map(([h, k]) => `<a href="#/${h}" ${route === h ? 'aria-current="page"' : ''}>${t(k)}</a>`).join('')}</nav>
   <div class="top-end"><button class="txt" id="lang">${t('lang')}</button><button class="sq" id="theme" aria-label="${t('theme')}" title="${t('theme')}">${icon('theme')}</button></div>`;
   $('#lang').onclick = () => { toggleLang(); render(); };
@@ -37,7 +45,7 @@ function frame(route) {
     r.dataset.theme = dark ? 'light' : 'dark'; localStorage.setItem('cm.theme', r.dataset.theme);
   };
   $('.skip').onclick = e => { e.preventDefault(); $('#main').focus(); };
-  $('#foot').innerHTML = `<p>${t('foot')} <a href="${SOURCE_SITE}" target="_blank" rel="noopener">${t('footLink')}</a>. ${t('offline')}</p><p><a href="${SUGGEST_FORM}" target="_blank" rel="noopener">${t('suggest')}</a></p>`;
+  $('#foot').innerHTML = `${mark('logo', 'MarCha')}<p>${t('foot')} <a href="${SOURCE_SITE}" target="_blank" rel="noopener">${t('footLink')}</a>. ${t('offline')}</p><p><a href="${SUGGEST_FORM}" target="_blank" rel="noopener">${t('suggest')}</a></p>`;
 }
 
 const row = s => `<li><a class="song" href="#/c/${s.id}"><span class="s-t">${esc(s.title)}</span><span class="s-a">${esc(s.artist)}${s.year ? ` · ${s.year}` : ''}</span><span class="s-m">${s.key ? `<em>${esc(display(s.key, prefs.notation))}</em>` : ''}${s.audio ? `<small>${t('audio')}</small>` : ''}</span></a></li>`;
@@ -46,12 +54,12 @@ const row = s => `<li><a class="song" href="#/c/${s.id}"><span class="s-t">${esc
 function home(main) {
   const anthems = songs.filter(s => s.year).sort((a, b) => b.year.localeCompare(a.year));
   const recent = store.get('recent', []).map(id => byId.get(id)).filter(Boolean).slice(0, 6);
-  main.innerHTML = `<section class="hero"><div class="wrap"><h1>${t('lead')}</h1>
-    <form class="search" role="search">${icon('search')}<input type="search" name="q" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"><button>${t('searchBtn')}</button></form></div></section>
+  main.innerHTML = `<section class="hero"><div class="wrap"><div><h1>${t('lead')}</h1>
+    <form class="search" role="search">${icon('search')}<input type="search" name="q" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"><button>${t('searchBtn')}</button></form></div>${mark('symbol')}</div></section>
     <div class="wrap">
-    ${recent.length ? `<section><h2>${t('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
-    <section><h2>${t('anthems')}</h2><ol class="way">${anthems.map(s => `<li><a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section>
-    <section><h2>${t('browse')}</h2><p class="chips">${TAGS.map(k => `<a class="chip" href="#/canciones?s=${k}">${t(k)} <small>${songs.filter(s => s.tags.includes(k)).length}</small></a>`).join('')}</p>
+    ${recent.length ? `<section><h2>${both('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
+    <section><h2>${both('anthems')}</h2><ol class="way">${anthems.map(s => `<li>${mark('star')}<a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section>
+    <section><h2>${both('browse')}</h2><p class="tiles">${TAGS.map(k => `<a href="#/canciones?s=${k}"><small>${songs.filter(s => s.tags.includes(k)).length}</small><b>${t(k)}</b></a>`).join('')}</p>
     <p><a class="more" href="#/canciones">${t('all')} (${songs.length})</a></p></section></div>`;
   $('.search', main).onsubmit = e => { e.preventDefault(); location.hash = '#/canciones?q=' + encodeURIComponent(e.target.q.value.trim()); };
 }
@@ -59,7 +67,7 @@ function home(main) {
 /* ---------- Índice ---------- */
 function index(main, qs) {
   const st = { q: qs.get('q') || '', s: qs.get('s') || '', f: qs.get('f') || '' };
-  main.innerHTML = `<div class="wrap"><h1 class="page">${t('songs')}</h1>
+  main.innerHTML = `<div class="wrap"><h1 class="page">${both('songs')}</h1>
     <form class="search" role="search">${icon('search')}<input type="search" name="q" value="${esc(st.q)}" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"></form>
     <div class="filters"><div class="seg" role="group">${[['', 'fAll'], ['a', 'fChords'], ['m', 'fAudio'], ['f', 'fFav']].map(([v, k]) => `<button data-f="${v}">${t(k)}</button>`).join('')}</div>
     <p class="chips">${TAGS.map(k => `<button class="chip" data-s="${k}">${t(k)}</button>`).join('')}</p></div>
@@ -165,7 +173,7 @@ function song(main, id, qs) {
   main.innerHTML = `<article class="wrap sheet">
     ${lctx.html}
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
-    <div class="acts"><button class="sq" id="fav">${icon('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
+    <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
     ${s.audio ? `<section class="player">${s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : ''}
     ${s.prog ? `<div class="seg tabs" role="group">${[['chords', 1], ['practice', 1], ['sheet', s.chords], ['lyrics', s.lyrics]].filter(x => x[1]).map(([k]) => `<button data-tab="${k}">${t(k)}</button>`).join('')}</div>
     <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
@@ -314,7 +322,7 @@ function addToList(id, tr) {
 }
 function listsView(main) {
   const l = lists();
-  main.innerHTML = `<div class="wrap"><h1 class="page">${t('lists')}</h1>${l.length ? `<ul class="songs">${l.map(x => `<li><a class="song" href="#/lista/${x.id}"><span class="s-t">${esc(x.name)}</span><span class="s-a">${t('count', x.items.length)}</span></a></li>`).join('')}</ul>` : `<p class="empty">${t('emptyLists')}</p>`}
+  main.innerHTML = `<div class="wrap"><h1 class="page">${both('lists')}</h1>${l.length ? `<ul class="songs">${l.map(x => `<li><a class="song" href="#/lista/${x.id}"><span class="s-t">${esc(x.name)}</span><span class="s-a">${t('count', x.items.length)}</span></a></li>`).join('')}</ul>` : `<p class="empty">${t('emptyLists')}</p>`}
     <form class="inline"><label for="ln">${t('newList')}</label><input id="ln" name="n" maxlength="80" placeholder="${t('listName')}" required><button class="btn pri">${t('create')}</button></form></div>`;
   $('form', main).onsubmit = e => { e.preventDefault(); const n = { id: Date.now().toString(36), name: e.target.n.value.trim() || t('newList'), items: [] }; saveLists([...lists(), n]); location.hash = '#/lista/' + n.id; };
 }
@@ -340,7 +348,7 @@ function listView(main, id, qs) {
 function tools(main) {
   const R = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], Q = ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2'];
   const dc = { r: 'C', q: '' };
-  main.innerHTML = `<div class="wrap"><h1 class="page">${t('tools')}</h1><div class="tools">
+  main.innerHTML = `<div class="wrap"><h1 class="page">${both('tools')}</h1><div class="tools">
     <section><h2>${t('tuner')}</h2><div id="tn-dial" class="dial"><i></i></div><p class="big" id="tn-note">–</p><p id="tn-msg" role="status">${t('tunerHelp')}</p><button class="btn pri" id="tn-btn">${t('start')}</button></section>
     <section><h2>${t('metro')}</h2><p class="big"><output id="mt-out">90</output></p><p>${t('bpm')}</p><input id="mt-bpm" type="range" min="40" max="208" value="90" aria-label="${t('bpm')}"><p id="mt-dots" class="dots"></p><p><label>${t('beats')} <select id="mt-beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></p><button class="btn pri" id="mt-btn">${t('start')}</button></section>
     <section class="dict"><h2>${t('dict')}</h2><p class="pick" id="d-r" role="group" aria-label="${t('root')}"></p><p class="pick" id="d-q" role="group" aria-label="${t('type')}"></p><p class="big" id="d-n"></p><ul class="dgs" id="d-o"></ul></section></div></div>`;
