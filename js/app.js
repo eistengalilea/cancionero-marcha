@@ -1,0 +1,377 @@
+import { t, toggleLang } from './i18n.js';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js';
+import { transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js';
+import { mountTools, stopTools } from './tools.js';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('cm.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cm.' + k, JSON.stringify(v)); } catch { /* almacenamiento lleno o bloqueado */ } },
+};
+const TAGS = ['hinos','aleluia','gloria','santo','cordeiro','pai-nosso','perdao','maria','marista','infantil'];
+const prefs = { notation:'solfa', accidental:'auto', hide:false, size:1, cols:1, instrument:'guitar', speed:3, bpm:90, beats:4, strum:true, click:false, loop:false, ...store.get('prefs', {}) };
+const savePrefs = () => store.set('prefs', prefs);
+let songs = [], byId = new Map(), scrollTimer = null, leaveView = null;
+
+let toastTimer;
+function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), 2600); }
+
+const ICON = {
+  star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>', list:'<path d="M4 6h11M4 12h11M4 18h7M18 14v6M15 17h6"/>', share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/>', print:'<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>', slides:'<path d="M3 5h18v11H3zM12 16v4M8 20h8"/>', theme:'<path d="M12 4a8 8 0 1 0 0 16z" fill="currentColor"/><circle cx="12" cy="12" r="8"/>', search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+};
+const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
+/* ---------- Marco ---------- */
+function frame(route) {
+  const nav = [['canciones', 'songs'], ['listas', 'lists'], ['herramientas', 'tools']];
+  $('#top').innerHTML = `<a class="skip" href="#main">${t('songs')}</a><a class="brand" href="#/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 20h24M20 9l11 11-11 11"/></svg><span>Cancionero<b>MarCha</b></span></a>
+  <nav>${nav.map(([h, k]) => `<a href="#/${h}" ${route === h ? 'aria-current="page"' : ''}>${t(k)}</a>`).join('')}</nav>
+  <div class="top-end"><button class="txt" id="lang">${t('lang')}</button><button class="sq" id="theme" aria-label="${t('theme')}" title="${t('theme')}">${icon('theme')}</button></div>`;
+  $('#lang').onclick = () => { toggleLang(); render(); };
+  $('#theme').onclick = () => {
+    const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark'; localStorage.setItem('cm.theme', r.dataset.theme);
+  };
+  $('.skip').onclick = e => { e.preventDefault(); $('#main').focus(); };
+  $('#foot').innerHTML = `<p>${t('foot')} <a href="${SOURCE_SITE}" target="_blank" rel="noopener">${t('footLink')}</a>. ${t('offline')}</p><p><a href="${SUGGEST_FORM}" target="_blank" rel="noopener">${t('suggest')}</a></p>`;
+}
+
+const row = s => `<li><a class="song" href="#/c/${s.id}"><span class="s-t">${esc(s.title)}</span><span class="s-a">${esc(s.artist)}${s.year ? ` · ${s.year}` : ''}</span><span class="s-m">${s.key ? `<em>${esc(display(s.key, prefs.notation))}</em>` : ''}${s.audio ? `<small>${t('audio')}</small>` : ''}</span></a></li>`;
+
+/* ---------- Inicio ---------- */
+function home(main) {
+  const anthems = songs.filter(s => s.year).sort((a, b) => b.year.localeCompare(a.year));
+  const recent = store.get('recent', []).map(id => byId.get(id)).filter(Boolean).slice(0, 6);
+  main.innerHTML = `<section class="hero"><div class="wrap"><h1>${t('lead')}</h1>
+    <form class="search" role="search">${icon('search')}<input type="search" name="q" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"><button>${t('searchBtn')}</button></form></div></section>
+    <div class="wrap">
+    ${recent.length ? `<section><h2>${t('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
+    <section><h2>${t('anthems')}</h2><ol class="way">${anthems.map(s => `<li><a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section>
+    <section><h2>${t('browse')}</h2><p class="chips">${TAGS.map(k => `<a class="chip" href="#/canciones?s=${k}">${t(k)} <small>${songs.filter(s => s.tags.includes(k)).length}</small></a>`).join('')}</p>
+    <p><a class="more" href="#/canciones">${t('all')} (${songs.length})</a></p></section></div>`;
+  $('.search', main).onsubmit = e => { e.preventDefault(); location.hash = '#/canciones?q=' + encodeURIComponent(e.target.q.value.trim()); };
+}
+
+/* ---------- Índice ---------- */
+function index(main, qs) {
+  const st = { q: qs.get('q') || '', s: qs.get('s') || '', f: qs.get('f') || '' };
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('songs')}</h1>
+    <form class="search" role="search">${icon('search')}<input type="search" name="q" value="${esc(st.q)}" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"></form>
+    <div class="filters"><div class="seg" role="group">${[['', 'fAll'], ['a', 'fChords'], ['m', 'fAudio'], ['f', 'fFav']].map(([v, k]) => `<button data-f="${v}">${t(k)}</button>`).join('')}</div>
+    <p class="chips">${TAGS.map(k => `<button class="chip" data-s="${k}">${t(k)}</button>`).join('')}</p></div>
+    <p class="count" role="status"></p><nav class="letters" aria-label="${t('index')}"></nav><div id="res"></div></div>`;
+  const favs = store.get('favs', []);
+  const draw = () => {
+    $$('[data-f]', main).forEach(b => b.setAttribute('aria-pressed', b.dataset.f === st.f));
+    $$('[data-s]', main).forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.s));
+    const words = st.q.trim().split(/\s+/).filter(Boolean);
+    // «G Am D» busca canciones con esos acordes; el resto busca por texto.
+    const byChord = words.length > 1 && words.every(isChord);
+    const hit = songs.filter(s => (!st.s || s.tags.includes(st.s)) && (st.f !== 'a' || s.chords) && (st.f !== 'm' || s.audio) && (st.f !== 'f' || favs.includes(s.id))
+      && (byChord ? words.every(w => s.used.includes(w)) : words.every(w => s.find.includes(fold(w)))));
+    $('.count', main).textContent = t('count', hit.length);
+    const g = new Map();
+    for (const s of hit) { const l = /[a-z]/.test(fold(s.title)[0]) ? fold(s.title)[0].toUpperCase() : '#'; g.set(l, [...(g.get(l) || []), s]); }
+    $('.letters', main).innerHTML = g.size > 3 ? [...g.keys()].map(l => `<button data-l="${l}">${l}</button>`).join('') : '';
+    $('#res', main).innerHTML = hit.length ? [...g].map(([l, x]) => `<section class="grp" id="l-${l}"><h2>${l}</h2><ul class="songs">${x.map(row).join('')}</ul></section>`).join('') : `<p class="empty">${t('none')} <button class="txt" id="clr">${t('clear')}</button></p>`;
+    $$('[data-l]', main).forEach(b => b.onclick = () => document.getElementById('l-' + b.dataset.l).scrollIntoView({ behavior: 'smooth' }));
+    const c = $('#clr', main); if (c) c.onclick = () => { st.q = st.s = st.f = ''; $('input', main).value = ''; draw(); };
+    const p = new URLSearchParams(Object.entries(st).filter(([, v]) => v)).toString();
+    history.replaceState(null, '', '#/canciones' + (p ? '?' + p : ''));
+  };
+  $('.search', main).onsubmit = e => { e.preventDefault(); e.target.q.blur(); };
+  $('input', main).oninput = e => { st.q = e.target.value; draw(); };
+  $$('[data-f]', main).forEach(b => b.onclick = () => { st.f = b.dataset.f; draw(); });
+  $$('[data-s]', main).forEach(b => b.onclick = () => { st.s = st.s === b.dataset.s ? '' : b.dataset.s; draw(); });
+  draw();
+}
+
+/* ---------- Diagramas ---------- */
+function fretSvg(f, n) {
+  if (!f) return `<p class="noshape">${t('noShape')}</p>`;
+  const used = f.filter(x => x > 0), base = Math.max(...f) > 4 ? Math.min(...used) : 1, gap = 12, w = (n - 1) * gap, x0 = 16;
+  let s = '';
+  for (let i = 0; i < n; i++) s += `<path d="M${x0 + i * gap} 16v56"/>`;
+  for (let i = 0; i <= 4; i++) s += `<path d="M${x0} ${16 + i * 14}h${w}" ${i === 0 && base === 1 ? 'stroke-width="3"' : ''}/>`;
+  f.forEach((v, i) => {
+    const x = x0 + i * gap;
+    s += v < 0 ? `<path d="M${x - 3} 6l6 6m0-6l-6 6"/>` : v === 0 ? `<circle cx="${x}" cy="9" r="3" fill="none"/>` : `<circle class="dot" cx="${x}" cy="${16 + (v - base) * 14 + 7}" r="4.6"/>`;
+  });
+  return `<svg viewBox="0 0 ${x0 + w + 12} 76" aria-hidden="true">${s}${base > 1 ? `<text x="0" y="27">${base}</text>` : ''}</svg>`;
+}
+function pianoSvg(notes) {
+  if (!notes) return `<p class="noshape">${t('noShape')}</p>`;
+  const W = [0, 2, 4, 5, 7, 9, 11], B = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6 };
+  return `<svg class="pn" viewBox="0 0 100 56" aria-hidden="true">${W.map((n, i) => `<rect x="${1 + i * 14}" y="1" width="14" height="54" class="${notes.includes(n) ? 'hit' : 'wk'}"/>`).join('')}${Object.entries(B).map(([n, i]) => `<rect x="${1 + i * 14 - 4.5}" y="1" width="9" height="33" class="${notes.includes(+n) ? 'hit' : 'bk'}"/>`).join('')}</svg>`;
+}
+const diagram = (c, inst) => inst === 'piano' ? pianoSvg(notesOf(c)) : inst === 'uke' ? fretSvg(ukulele(c), 4) : fretSvg(fingering(c), 6);
+
+/* ---------- Hoja: texto con acordes ---------- */
+async function readPdf(data) {
+  const pdf = await import('../vendor/pdf.min.mjs');
+  pdf.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdf.worker.min.mjs', import.meta.url).href;
+  const doc = await pdf.getDocument({ data }).promise, pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const c = await (await doc.getPage(i)).getTextContent();
+    pages.push(c.items.filter(x => x.str?.trim()).map(x => [x.str, x.transform[4], x.transform[5], x.width, x.height]));
+  }
+  return pdfToChordPro(pages);
+}
+const sheetCache = new Map();
+async function getSheet(s) {
+  const local = store.get('sheet.' + s.id, null);
+  if (local) return { text: local, local: true };
+  if (sheetCache.has(s.id)) return { text: sheetCache.get(s.id) };
+  const id = s.chords || s.lyrics;
+  if (!DRIVE_API_KEY || !id) return null;
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${DRIVE_API_KEY}`);
+  if (!r.ok) throw new Error('drive ' + r.status);
+  const text = await readPdf(await r.arrayBuffer());
+  sheetCache.set(s.id, text);
+  return { text };
+}
+
+function lineHtml(parts, show) {
+  // Divide en palabras para que ningún acorde parta una palabra al saltar de línea.
+  const segs = [];
+  for (const p of parts) {
+    const w = p.text.match(/\s*\S+\s*/g) || [p.text];
+    w.forEach((x, i) => segs.push({ c: i ? null : p.chord, x }));
+  }
+  let html = '', glue = false;
+  segs.forEach((s, i) => {
+    const next = segs[i + 1], joined = next && s.x && !/\s$/.test(s.x) && !/^\s/.test(next.x) && next.x;
+    if (joined && !glue) { html += '<span class="wd">'; glue = true; }
+    html += `<span class="sg">${s.c ? `<b>${esc(show(s.c))}</b>` : ''}<span>${esc(s.x) || '&nbsp;'}</span></span>`;
+    if (!joined && glue) { html += '</span>'; glue = false; }
+  });
+  return html;
+}
+
+/* ---------- Canción ---------- */
+const drive = id => `https://drive.google.com/file/d/${id}/`;
+function song(main, id, qs) {
+  const s = byId.get(id);
+  if (!s) { main.innerHTML = `<div class="wrap"><p class="empty">${t('notFound')} <a href="#/canciones">${t('songs')}</a></p></div>`; return; }
+  document.title = `${s.title} · Cancionero MarCha`;
+  store.set('recent', [id, ...store.get('recent', []).filter(x => x !== id)].slice(0, 12));
+  const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: s.prog ? (qs.get('r') ? 'practice' : 'chords') : 'audio', blocks: null, local: false, note: '' };
+  const lctx = listContext(qs, id);
+
+  main.innerHTML = `<article class="wrap sheet">
+    ${lctx.html}
+    <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
+    <div class="acts"><button class="sq" id="fav">${icon('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
+    ${s.audio ? `<section class="player"><iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>${s.wma ? `<p>${t('wma')} <a href="${drive(s.audio)}view" target="_blank" rel="noopener">${t('openDrive')}</a></p>` : ''}</section>` : ''}
+    ${s.prog ? `<div class="seg tabs" role="group">${[['chords', 1], ['practice', 1], ['sheet', s.chords], ['lyrics', s.lyrics]].filter(x => x[1]).map(([k]) => `<button data-tab="${k}">${t(k)}</button>`).join('')}</div>
+    <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
+
+  const favBtn = () => { const on = store.get('favs', []).includes(id), b = $('#fav'); b.setAttribute('aria-pressed', on); b.title = on ? t('unfav') : t('fav'); b.setAttribute('aria-label', t('fav')); };
+  $('#fav').onclick = () => { const f = store.get('favs', []); store.set('favs', f.includes(id) ? f.filter(x => x !== id) : [...f, id]); favBtn(); };
+  favBtn();
+  $('#addl').onclick = () => addToList(id, () => st.tr);
+  $('#share').onclick = () => share(link(), s.title);
+  const link = () => { const p = new URLSearchParams(); if (st.tr) p.set('t', st.tr); if (st.capo) p.set('c', st.capo); return location.href.split('#')[0] + `#/c/${id}` + (p.size ? '?' + p : ''); };
+  if (!s.prog) return;
+  $('#print').onclick = () => { st.tab = 'chords'; draw(); print(); };
+  $('#slides').onclick = () => slides(st.blocks, s.title);
+
+  // Los acordes que se muestran ya descuentan la cejilla: son las posturas que hay que hacer.
+  const shape = c => transpose(c, st.tr - st.capo, prefs.accidental);
+  const show = c => display(shape(c), prefs.notation);
+  const used = () => st.blocks ? chordsIn(st.blocks) : s.used;
+
+  function bar() {
+    const key = s.key ? transpose(s.key, st.tr, prefs.accidental) : '';
+    $('#bar').className = 'bar'; $('#bar').hidden = !['chords', 'practice'].includes(st.tab); $('#bar').classList.toggle('mini', st.tab === 'practice');
+    $('#bar').innerHTML = `
+      <div class="ctl tone"><span>${t('tone')}</span><div><button data-a="down" aria-label="${t('tone')} −½">−</button><output>${esc(display(key, prefs.notation))}<small>${st.tr ? (st.tr > 0 ? '+' : '−') + Math.abs(st.tr) / 2 : ''}</small></output><button data-a="up" aria-label="${t('tone')} +½">+</button>${st.tr ? `<button class="wide" data-a="reset">${t('original')}</button>` : ''}</div></div>
+      <div class="ctl"><span>${t('capo')}</span><div><select id="capo" aria-label="${t('capo')}">${[...Array(10).keys()].map(i => `<option value="${i}" ${i === st.capo ? 'selected' : ''}>${i || t('noCapo')}</option>`).join('')}</select><button class="wide" data-a="easy" title="${t('easyT')}">${t('easy')}</button></div></div>
+      <label class="ctl"><span>${t('notation')}</span><select id="nota"><option value="solfa">Do Re Mi</option><option value="alpha">C D E</option><option value="hide">${t('hide')}</option></select></label>
+      <label class="ctl"><span>♯ / ♭</span><select id="acc"><option value="auto">Auto</option><option value="#">♯</option><option value="b">♭</option></select></label>
+      <div class="ctl txtc"><span>${t('text')}</span><div><button data-a="small" aria-label="${t('text')} −">A−</button><button data-a="big" aria-label="${t('text')} +">A+</button><button class="cl" data-a="cols" aria-label="${t('columns')}" title="${t('columns')}" aria-pressed="${prefs.cols === 2}">▥</button></div></div>
+      <div class="ctl txtc"><span>${t('scroll')}</span><div><button class="wide" data-a="scroll" aria-pressed="${!!scrollTimer}">${scrollTimer ? t('stop') : t('start')}</button><input id="spd" type="range" min="1" max="10" value="${prefs.speed}" aria-label="${t('speed')}"></div></div>`;
+    $('#nota').value = prefs.hide ? 'hide' : prefs.notation; $('#acc').value = prefs.accidental;
+    const act = { down: () => st.tr = (st.tr - 1) % 12, up: () => st.tr = (st.tr + 1) % 12, reset: () => st.tr = 0, small: () => prefs.size = Math.max(.7, prefs.size - .1), big: () => prefs.size = Math.min(2, prefs.size + .1), cols: () => prefs.cols = prefs.cols === 2 ? 1 : 2, scroll: toggleScroll, easy: () => { st.capo = easyCapo(used(), st.tr); toast(t('easyIs', st.capo)); } };
+    $$('[data-a]', $('#bar')).forEach(b => b.onclick = () => { const a = b.dataset.a; act[a](); savePrefs(); history.replaceState(null, '', withList(link())); draw(); $(`[data-a="${a}"]`)?.focus({ preventScroll: true }); });
+    $('#capo').onchange = e => { st.capo = +e.target.value; history.replaceState(null, '', withList(link())); draw(); $('#capo').focus({ preventScroll: true }); };
+    $('#nota').onchange = e => { prefs.hide = e.target.value === 'hide'; if (!prefs.hide) prefs.notation = e.target.value; savePrefs(); draw(); $('#nota').focus({ preventScroll: true }); };
+    $('#acc').onchange = e => { prefs.accidental = e.target.value; savePrefs(); draw(); $('#acc').focus({ preventScroll: true }); };
+    $('#spd').oninput = e => { prefs.speed = +e.target.value; savePrefs(); };
+  }
+  const withList = u => (lctx.param ? u + (u.includes('?') ? '&' : '?') + lctx.param : u);
+
+  function body() {
+    const b = $('#body');
+    b.style.setProperty('--fs', prefs.size); b.className = prefs.cols === 2 && st.tab === 'chords' ? 'two' : '';
+    if (st.tab === 'practice') {
+      const fromLink = decodeTaps(qs.get('r'));
+      mountPlay(b, { prog: s.prog, show, sound: c => transpose(c, st.tr), diagram: c => diagram(shape(c), prefs.instrument), state: prefs, saveState: savePrefs,
+        saved: st.taps ??= fromLink.length ? fromLink : decodeTaps(store.get('taps.' + id, '')), onTaps: d => { st.taps = d; store.set('taps.' + id, encodeTaps(d)); },
+        share: r => share(link() + (link().includes('?') ? '&' : '?') + 'r=' + r, s.title) });
+      return;
+    }
+    if (st.tab !== 'chords') { const f = st.tab === 'sheet' ? s.chords : s.lyrics; b.innerHTML = `<iframe class="pdf" src="${drive(f)}preview" title="${t(st.tab)}: ${esc(s.title)}"></iframe><p><a href="${drive(f)}view" target="_blank" rel="noopener">${t('openDrive')}</a></p>`; return; }
+    if (st.blocks) {
+      b.innerHTML = `<div class="lyr ${prefs.hide ? 'nochords' : ''}">` + st.blocks.map(k => `<div class="blk ${k.chorus ? 'cho' : ''}">${k.lines.map(l => l.comment ? `<p class="cm">${esc(l.comment)}</p>` : `<p class="${l.parts.some(p => p.chord) ? 'has' : ''}">${lineHtml(l.parts, show)}</p>`).join('')}</div>`).join('') + '</div>' + (st.local ? `<p class="saved">${t('imported')}. <button class="txt" id="rm">${t('remove')}</button></p>` : '');
+      const r = $('#rm'); if (r) r.onclick = () => { localStorage.removeItem('cm.sheet.' + id); st.blocks = null; st.local = false; draw(); };
+      return;
+    }
+    const count = {};
+    b.innerHTML = `${st.note ? `<p class="note">${esc(st.note)}</p>` : ''}<div class="prog">` + s.prog.map(k => `<section class="blk ${k.t === 'refrao' ? 'cho' : ''}"><h2>${t(k.t)}${k.t === 'estrofe' && (count.e = (count.e || 0) + 1) ? ' ' + count.e : ''}</h2>${k.l.map(l => `<p>${l.split(' ').map(x => { const m = /^(\(?)(.*?)(\)?)$/.exec(x); return isChord(m[2]) ? `<b>${esc(m[1] + show(m[2]) + m[3])}</b>` : `<i>${esc(x)}</i>`; }).join(' ')}</p>`).join('')}</section>`).join('') + `</div>
+      <section class="imp"><h2>${t('importTitle')}</h2><p>${t('importText')}</p><p class="imp-b"><a class="btn" href="https://drive.google.com/uc?export=download&id=${s.chords}" target="_blank" rel="noopener">${t('download')}</a><label class="btn pri">${t('open')}<input type="file" accept="application/pdf,.pdf,.cho,.pro,.chordpro,.txt"></label></p></section>`;
+    $('.imp input').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const text = /pdf$/i.test(f.name) || f.type === 'application/pdf' ? await readPdf(await f.arrayBuffer()) : await f.text();
+        if (text.trim().length < 20) throw 0;
+        store.set('sheet.' + id, text); st.blocks = parseChordPro(text); st.local = true; draw();
+      } catch { toast(t('badPdf')); e.target.value = ''; }
+    };
+  }
+
+  function side() {
+    const a = $('#side'); a.hidden = st.tab !== 'chords' || prefs.hide;
+    a.innerHTML = `<div class="sd-h"><h2>${t('chordsUsed')}</h2><select id="inst" aria-label="${t('instrument')}">${['guitar', 'uke', 'piano'].map(i => `<option value="${i}" ${prefs.instrument === i ? 'selected' : ''}>${t(i)}</option>`).join('')}</select></div>
+      <ul class="dgs">${[...new Set(used().map(shape))].map(c => `<li><b>${esc(display(c, prefs.notation))}</b>${diagram(c, prefs.instrument)}</li>`).join('')}</ul>`;
+    $('#inst').onchange = e => { prefs.instrument = e.target.value; savePrefs(); side(); $('#inst').focus(); };
+  }
+  function draw() {
+    stopPlay();
+    if (!main.contains($('#body'))) return;
+    $$('[data-tab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === st.tab); b.onclick = () => { if (st.tab !== b.dataset.tab) { st.tab = b.dataset.tab; stopScroll(); draw(); } }; });
+    $('#slides').hidden = !st.blocks;
+    bar(); body(); side();
+  }
+  function toggleScroll() {
+    if (scrollTimer) return stopScroll();
+    let last = performance.now(), acc = 0;
+    const step = now => {
+      acc += (now - last) / 1000 * (6 + prefs.speed * 7); last = now;
+      if (acc >= 1) { scrollBy(0, Math.floor(acc)); acc %= 1; }
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) { stopScroll(); bar(); return; }
+      scrollTimer = requestAnimationFrame(step);
+    };
+    scrollTimer = requestAnimationFrame(step);
+  }
+  let alive = true; leaveView = () => { alive = false; };
+  draw();
+  const local = store.get('sheet.' + id, null);
+  if (local || DRIVE_API_KEY) {
+    if (!local) { st.note = t('loading'); draw(); }
+    getSheet(s).then(r => { if (r) { st.blocks = parseChordPro(r.text); st.local = !!r.local; } st.note = ''; }).catch(() => { st.note = t('driveFail'); }).finally(() => alive && draw());
+  }
+}
+function stopScroll() { cancelAnimationFrame(scrollTimer); scrollTimer = null; }
+
+async function share(url, title) {
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title, url }); } catch { /* cancelado */ } return; }
+  try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch { prompt(t('share'), url); }
+}
+
+/* ---------- Diapositivas (solo letra) ---------- */
+function slides(blocks, title) {
+  const pages = [];
+  for (const b of blocks) { const l = b.lines.filter(x => x.parts).map(x => x.parts.map(p => p.text).join('').trim()).filter(x => x && !x.split(/\s+/).every(isChord)); for (let i = 0; i < l.length; i += 6) pages.push({ l: l.slice(i, i + 6), c: b.chorus }); }
+  if (!pages.length) return;
+  let i = 0;
+  const d = document.createElement('dialog'); d.className = 'slides'; d.setAttribute('aria-label', title);
+  const draw = () => {
+    d.innerHTML = `<div class="${pages[i].c ? 'cho' : ''}">${pages[i].l.map(x => `<p>${esc(x)}</p>`).join('')}</div><footer><span>${esc(title)}</span><button data-p aria-label="${t('prev')}">←</button><span>${i + 1} / ${pages.length}</span><button data-n aria-label="${t('next')}">→</button><button data-x>${t('close')}</button></footer>`;
+    $('[data-p]', d).onclick = () => go(-1); $('[data-n]', d).onclick = () => go(1); $('[data-x]', d).onclick = () => d.close();
+  };
+  const go = n => { i = Math.min(pages.length - 1, Math.max(0, i + n)); draw(); };
+  d.onkeydown = e => { if (['ArrowRight', 'PageDown'].includes(e.key) || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); go(1); } if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); } };
+  d.onclose = () => { if (document.fullscreenElement) document.exitFullscreen(); d.remove(); };
+  draw(); document.body.append(d); d.showModal(); d.requestFullscreen?.().catch(() => {});
+}
+
+/* ---------- Listas ---------- */
+const lists = () => store.get('lists', []);
+const saveLists = l => store.set('lists', l);
+const enc = l => new URLSearchParams({ n: l.name, c: l.items.map(i => i.id + (i.t ? '.' + i.t : '')).join(',') }).toString();
+const dec = p => ({ name: (p.get('n') || t('shared')).slice(0, 80), items: (p.get('c') || '').split(',').map(x => { const [id, tr] = x.split('.'); return { id, t: parseInt(tr) || 0 }; }).filter(x => byId.has(x.id)) });
+const itemHref = (it, lid, n) => `#/c/${it.id}?${it.t ? `t=${it.t}&` : ''}l=${lid}&i=${n}`;
+
+function listContext(qs, id) {
+  const l = lists().find(x => x.id === qs.get('l')), i = parseInt(qs.get('i'));
+  if (!l || l.items[i]?.id !== id) return { html: '', param: '' };
+  const a = (n, k) => l.items[n] ? `<a href="${itemHref(l.items[n], l.id, n)}">${t(k)}</a>` : `<span>${t(k)}</span>`;
+  return { param: `l=${l.id}&i=${i}`, html: `<nav class="lnav">${a(i - 1, 'prev')}<a class="ln" href="#/lista/${l.id}">${esc(l.name)} · ${i + 1}/${l.items.length}</a>${a(i + 1, 'next')}</nav>` };
+}
+function addToList(id, tr) {
+  const d = document.createElement('dialog'); d.className = 'dlg';
+  d.innerHTML = `<h2>${t('addList')}</h2><ul>${lists().map(l => `<li><button data-id="${l.id}">${esc(l.name)} <small>${l.items.length}</small></button></li>`).join('')}</ul><form><label>${t('newList')}<input name="n" maxlength="80" placeholder="${t('listName')}" required></label><button class="btn pri">${t('create')}</button></form><button class="txt" data-x>${t('close')}</button>`;
+  const put = l => { l.items.push({ id, t: tr() }); return l.name; };
+  $$('[data-id]', d).forEach(b => b.onclick = () => { const all = lists(), n = put(all.find(l => l.id === b.dataset.id)); saveLists(all); d.close(); toast(t('added', n)); });
+  $('form', d).onsubmit = e => { e.preventDefault(); const l = { id: Date.now().toString(36), name: e.target.n.value.trim() || t('newList'), items: [] }; const n = put(l); saveLists([...lists(), l]); d.close(); toast(t('added', n)); };
+  $('[data-x]', d).onclick = () => d.close(); d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
+}
+function listsView(main) {
+  const l = lists();
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('lists')}</h1>${l.length ? `<ul class="songs">${l.map(x => `<li><a class="song" href="#/lista/${x.id}"><span class="s-t">${esc(x.name)}</span><span class="s-a">${t('count', x.items.length)}</span></a></li>`).join('')}</ul>` : `<p class="empty">${t('emptyLists')}</p>`}
+    <form class="inline"><label for="ln">${t('newList')}</label><input id="ln" name="n" maxlength="80" placeholder="${t('listName')}" required><button class="btn pri">${t('create')}</button></form></div>`;
+  $('form', main).onsubmit = e => { e.preventDefault(); const n = { id: Date.now().toString(36), name: e.target.n.value.trim() || t('newList'), items: [] }; saveLists([...lists(), n]); location.hash = '#/lista/' + n.id; };
+}
+function listView(main, id, qs) {
+  const isShared = id === 'compartida', all = lists(), l = isShared ? dec(qs) : all.find(x => x.id === id);
+  if (!l) { location.replace('#/listas'); return; }
+  const draw = () => {
+    main.innerHTML = `<div class="wrap"><p class="crumb"><a href="#/listas">${t('lists')}</a></p><header class="s-head"><h1>${esc(l.name)}</h1><div class="acts">${isShared ? `<button class="btn pri" id="sv">${t('saveList')}</button>` : `<button class="btn" id="sh">${t('share')}</button><button class="btn" id="rn">${t('rename')}</button><button class="btn" id="dl">${t('del')}</button>`}</div></header>
+    ${l.items.length ? `<ol class="setl">${l.items.map((it, n) => { const s = byId.get(it.id); return s ? `<li><a href="${isShared ? `#/c/${it.id}${it.t ? `?t=${it.t}` : ''}` : itemHref(it, l.id, n)}"><span class="s-t">${esc(s.title)}</span><span class="s-a">${esc(s.artist)}${s.key ? ` · ${esc(display(transpose(s.key, it.t), prefs.notation))}` : ''}</span></a>${isShared ? '' : `<span class="mv"><button data-u="${n}" ${n ? '' : 'disabled'} aria-label="${t('up')}: ${esc(s.title)}">↑</button><button data-d="${n}" ${n < l.items.length - 1 ? '' : 'disabled'} aria-label="${t('down')}: ${esc(s.title)}">↓</button><button data-r="${n}" aria-label="${t('del')}: ${esc(s.title)}">×</button></span>`}</li>` : ''; }).join('')}</ol>` : `<p class="empty">${t('emptyList')} <a href="#/canciones">${t('songs')}</a></p>`}</div>`;
+    if (isShared) { $('#sv').onclick = () => { const n = { ...l, id: Date.now().toString(36) }; saveLists([...lists(), n]); toast(t('saved')); location.hash = '#/lista/' + n.id; }; return; }
+    const swap = (a, b) => { [l.items[a], l.items[b]] = [l.items[b], l.items[a]]; saveLists(all); draw(); };
+    $$('[data-u]').forEach(b => b.onclick = () => swap(+b.dataset.u, +b.dataset.u - 1));
+    $$('[data-d]').forEach(b => b.onclick = () => swap(+b.dataset.d, +b.dataset.d + 1));
+    $$('[data-r]').forEach(b => b.onclick = () => { l.items.splice(+b.dataset.r, 1); saveLists(all); draw(); });
+    $('#sh').onclick = () => share(location.href.split('#')[0] + '#/lista/compartida?' + enc(l), l.name);
+    $('#rn').onclick = () => { const h = $('h1', main); h.innerHTML = `<input value="${esc(l.name)}" maxlength="80" aria-label="${t('listName')}">`; const i = $('input', h); i.focus(); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; i.onblur = () => { l.name = i.value.trim() || l.name; saveLists(all); draw(); }; };
+    $('#dl').onclick = e => { if (e.target.dataset.sure) { saveLists(all.filter(x => x !== l)); location.hash = '#/listas'; } else { e.target.dataset.sure = 1; e.target.textContent = t('confirmDel'); } };
+  };
+  draw();
+}
+
+/* ---------- Herramientas ---------- */
+function tools(main) {
+  const R = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], Q = ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2'];
+  const dc = { r: 'C', q: '' };
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('tools')}</h1><div class="tools">
+    <section><h2>${t('tuner')}</h2><div id="tn-dial" class="dial"><i></i></div><p class="big" id="tn-note">–</p><p id="tn-msg" role="status">${t('tunerHelp')}</p><button class="btn pri" id="tn-btn">${t('start')}</button></section>
+    <section><h2>${t('metro')}</h2><p class="big"><output id="mt-out">90</output></p><p>${t('bpm')}</p><input id="mt-bpm" type="range" min="40" max="208" value="90" aria-label="${t('bpm')}"><p id="mt-dots" class="dots"></p><p><label>${t('beats')} <select id="mt-beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></p><button class="btn pri" id="mt-btn">${t('start')}</button></section>
+    <section class="dict"><h2>${t('dict')}</h2><p class="pick" id="d-r" role="group" aria-label="${t('root')}"></p><p class="pick" id="d-q" role="group" aria-label="${t('type')}"></p><p class="big" id="d-n"></p><ul class="dgs" id="d-o"></ul></section></div></div>`;
+  const draw = () => {
+    $('#d-r').innerHTML = R.map(r => `<button aria-pressed="${r === dc.r}" data-r="${r}">${display(r, prefs.notation)}</button>`).join('');
+    $('#d-q').innerHTML = Q.map(q => `<button aria-pressed="${q === dc.q}" data-q="${q}">${q || 'M'}</button>`).join('');
+    const c = dc.r + dc.q; $('#d-n').textContent = display(c, prefs.notation);
+    $('#d-o').innerHTML = ['guitar', 'uke', 'piano'].map(i => `<li><b>${t(i)}</b>${diagram(c, i)}</li>`).join('');
+    $$('[data-r]', main).forEach(b => b.onclick = () => { dc.r = b.dataset.r; draw(); $(`[data-r="${dc.r}"]`).focus(); });
+    $$('[data-q]', main).forEach(b => b.onclick = () => { dc.q = b.dataset.q; draw(); $(`[data-q="${dc.q}"]`).focus(); });
+  };
+  draw(); mountTools(main, prefs.notation);
+}
+
+/* ---------- Rutas ---------- */
+function render() {
+  stopScroll(); stopTools(); stopPlay(); leaveView?.(); leaveView = null; $$('dialog').forEach(d => d.close());
+  const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [route, id] = path.split('/'), qs = new URLSearchParams(q), main = $('#main');
+  frame(route === 'c' ? 'canciones' : route === 'lista' ? 'listas' : route);
+  document.title = 'Cancionero MarCha';
+  ({ canciones: () => index(main, qs), c: () => song(main, decodeURIComponent(id || ''), qs), listas: () => listsView(main), lista: () => listView(main, id, qs), herramientas: () => tools(main) }[route] || (() => home(main)))();
+}
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+try {
+  songs = await fetch('data/canciones.json').then(r => { if (!r.ok) throw 0; return r.json(); });
+  for (const s of songs) {
+    const all = (s.prog || []).flatMap(k => k.l.join(' ').split(' ').map(x => x.replace(/[()]/g, '')).filter(isChord));
+    s.used = [...new Set(all)]; s.key = guessKey(all); s.find = fold(`${s.title} ${s.artist} ${s.year || ''}`);
+    byId.set(s.id, s);
+  }
+  render();
+} catch (e) { console.error(e); frame(''); $('#main').innerHTML = `<div class="wrap"><p class="empty">${t('loadErr')}</p></div>`; }
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

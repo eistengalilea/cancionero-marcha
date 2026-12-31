@@ -1,0 +1,41 @@
+# Cancionero MarCha
+
+Cancionero web de Marcha Compostela: 101 canciones del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/), en español y portugués. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
+
+## Qué hace
+
+- Buscar por título, autor o acordes (`G Em D`), por momento, por letra inicial y por favoritas.
+- Cambiar de tono, poner cejilla (y encontrar la más fácil), notación Do Re Mi o C D E, ♯/♭.
+- Diagramas de guitarra, ukelele y piano.
+- **Tocar a tiempo**: los acordes avanzan con tempo fijo o siguiendo los cambios que marcas tú sobre el audio, y se comparten con un enlace.
+- Listas para celebraciones, ordenables y compartibles por enlace.
+- Desplazamiento automático, columnas, tamaño de texto, impresión y diapositivas con la letra.
+- Afinador, metrónomo y diccionario de acordes.
+
+## Letras y derechos
+
+Este repositorio **no contiene letras, hojas ni audios**. Solo guarda el índice, la secuencia de acordes de cada canción y los identificadores de los archivos, que se abren desde el Drive público de MarCha. Las obras son de sus autores.
+
+Para ver letra y acordes juntos hay dos caminos:
+
+1. **En cada dispositivo**: en la canción, descargar la hoja y abrirla en la página. Queda guardada solo en ese navegador.
+2. **Para todo el mundo**: poner una clave de la API de Google Drive en `js/config.js`. La página leerá las hojas directamente de Drive.
+   1. En [Google Cloud](https://console.cloud.google.com/), crear un proyecto y activar *Google Drive API*.
+   2. Crear una clave de API y restringirla a *Google Drive API* y a la dirección de esta página.
+   3. Copiarla en `DRIVE_API_KEY`. La clave es visible en la página, por eso hay que restringirla.
+
+## Añadir una canción
+
+Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`) y `prog` es la secuencia de acordes:
+
+```json
+{"id":"mi-cancion","title":"Mi canción","artist":"Autor","chords":"ID","lyrics":"ID","audio":"ID","tags":["hinos"],"year":"2022-2023","prog":[{"t":"intro","l":["D G D A (2x)"]},{"t":"estrofe","l":["D G"]},{"t":"refrao","l":["G A D"]}]}
+```
+
+`t` puede ser `intro`, `estrofe`, `refrao`, `instrumental` o `final`.
+
+## Desarrollo
+
+`npm start` abre la página en <http://localhost:8080> y `npm test` ejecuta las pruebas. No hay que compilar nada.
+
+`vendor/` contiene [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0). Las fuentes Bricolage Grotesque y Atkinson Hyperlegible tienen licencia SIL OFL.
