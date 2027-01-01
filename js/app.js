@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=13';
-import { mark } from './brand.js?v=13';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=13';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=13';
-import { mountTools } from './tools.js?v=13';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=13';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=14';
+import { mark } from './brand.js?v=14';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=14';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=14';
+import { mountTools } from './tools.js?v=14';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=14';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -275,7 +275,7 @@ function mountCart(root, badge) {
   drawCart();
 }
 async function cartFile(kind, ext, tell) {
-  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=13'), items = []; await m.setup(asset);
+  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=14'), items = []; await m.setup(asset);
   let next = 0, done = 0; tell(0, l.length);
   // De seis en seis, para no pedir todas las hojas a la vez.
   await Promise.all(Array.from({ length: 6 }, async () => {
@@ -311,7 +311,7 @@ async function song(main, id, qs) {
 
   main.innerHTML = `<article class="wrap sheet">
     ${lctx.html}
-    <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
+    <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc([s.artist, s.album].filter(Boolean).join(' · '))}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     ${s.vers.length > 1 ? `<div class="seg vers" role="group" aria-label="${t('songLang')}">${s.vers.map(v => `<button data-v="${v.id}" lang="${v.lang}" title="${esc(v.title)}" aria-pressed="${v === s}">${LNAME[v.lang]}</button>`).join('')}</div>` : ''}
     <div class="acts">${text ? cartBtn(s, true) : ''}<button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${text ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
     ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : s.listen && !yt ? `<section class="player"><audio controls preload="metadata" src="${esc(s.listen)}"></audio></section>` : ''}
@@ -335,7 +335,7 @@ async function song(main, id, qs) {
     const chords = kind === 'chords', stat = chords ? fChords : fLyrics, name = s.title.replace(/[\\/:*?"<>|]/g, '') + (chords ? tag() : ` - ${t('lyrics')}`);
     const local = store.get('sheet.' + id, null);
     if (ext === 'pdf' && stat && !local && !(chords && changed())) { const r = await fetch(stat); if (r.ok) return [await r.blob(), name + '.pdf']; }
-    const m = await import('./hoja.js?v=13');
+    const m = await import('./hoja.js?v=14');
     let cho = await sheetText(s, kind);
     cho = chords ? m.mapChords(cho, shape) : m.onlyLyrics(cho);
     await m.setup(asset);
@@ -585,7 +585,7 @@ try {
   songs = await fetch('data/canciones.json').then(r => { if (!r.ok) throw 0; return r.json(); });
   for (const s of songs) {
     const all = (s.prog || []).flatMap(k => k.l.join(' ').split(' ').map(x => x.replace(/[()]/g, '')).filter(isChord));
-    s.used = [...new Set(all)]; s.key = guessKey(all); s.find = fold(`${s.title} ${s.artist} ${s.year || ''} ${s.ini || ''}`).replace(/[’´`]/g, "'"); s.sort = fold(s.title).replace(/^[^a-z0-9]+/, '');
+    s.used = [...new Set(all)]; s.key = guessKey(all); s.find = fold(`${s.title} ${s.artist} ${s.album || ''} ${s.year || ''} ${s.ini || ''}`).replace(/[’´`]/g, "'"); s.sort = fold(s.title).replace(/^[^a-z0-9]+/, '');
     byId.set(s.id, s);
     const g = s.group && groups.find(x => x[0].group === s.group);
     if (g) g.push(s); else groups.push([s]);

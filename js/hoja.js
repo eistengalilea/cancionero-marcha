@@ -1,7 +1,7 @@
 // Modelo de hoja con la marca MarCha: la misma composición sirve para el PDF y para el Word.
 // Lo usan la página (descargas e impresión) y herramientas/adaptar-pdf.mjs.
-import { parseChordPro, chordsIn, display, fingering, guessKey, isChord } from './music.js?v=13';
-import { mark } from './brand.js?v=13';
+import { parseChordPro, chordsIn, display, fingering, guessKey, isChord } from './music.js?v=14';
+import { mark } from './brand.js?v=14';
 
 let lib, TTF, AZUL, LILA, VERDE, AMARILLO, GRIS, TINTA;
 /** `load(ruta)` devuelve los bytes de un archivo del proyecto. */
@@ -103,11 +103,11 @@ function layout(blocks, F, width, name) {
 }
 
 function draw(pg, k, x, y, w, color) { const a = art[k]; pg.drawSvgPath(a.d, { x, y, scale: w / a.box[0], color, borderWidth: 0 }); return w * a.box[1] / a.box[0]; }
-function diagram(pg, F, c, x, y, w, name) {
+function diagram(pg, F, c, x, y, w, name, fit = 66) {
   const f = fingering(c), t = name(c), size = Math.min(10.5, 10.5 * w / F.chord.widthOfTextAtSize(t, 10.5));
   pg.drawText(t, { x: x + (w - F.chord.widthOfTextAtSize(t, size)) / 2, y: y - 9, size, font: F.chord, color: AZUL });
   if (!f) return;
-  const gx = (w - 10) / 5, gy = 8.6, x0 = x + 5, y0 = y - 23, used = f.filter(n => n > 0), base = Math.max(...f) > 4 ? Math.min(...used) : 1;
+  const gx = (w - 10) / 5, gy = Math.min(8.6, (fit - 27) / 4), x0 = x + 5, y0 = y - 23, used = f.filter(n => n > 0), base = Math.max(...f) > 4 ? Math.min(...used) : 1;
   const ln = (a, b, cx, d, t = .6) => pg.drawLine({ start: { x: a, y: b }, end: { x: cx, y: d }, thickness: t, color: AZUL });
   for (let i = 0; i < 6; i++) ln(x0 + i * gx, y0, x0 + i * gx, y0 - 4 * gy);
   for (let i = 0; i < 5; i++) ln(x0 - .3, y0 - i * gy, x0 + 5 * gx + .3, y0 - i * gy, !i && base === 1 ? 2 : .6);
@@ -161,7 +161,7 @@ function sheetPages(doc, F, s, { blocks, used, all, L }, o, name) {
       }
       if (o.capo) pg.drawText(`${t[3]}: ${o.capo}`, { x: px, y: y - 37, size: 9, font: F.text, color: AZUL });
       y -= o.capo ? 54 : 42; const fit = Math.min(66, (y - 118) / Math.ceil(used.length / 2));
-      used.forEach((c, i) => diagram(pg, F, c, px + (i % 2) * step, y - Math.floor(i / 2) * fit, cw, name));
+      used.forEach((c, i) => diagram(pg, F, c, px + (i % 2) * step, y - Math.floor(i / 2) * fit, cw, name, fit));
       draw(pg, 'logo', xr + (LAT - 44) / 2, 78, 44, AZUL);
     } else draw(pg, 'logo', W - 26 - 44, 78, 44, AZUL);
     if (o.num) pg.drawText(String(o.num + p), { x: ML, y: 24, size: 9, font: F.chord, color: AZUL });
