@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=12';
-import { mark } from './brand.js?v=12';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=12';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=12';
-import { mountTools } from './tools.js?v=12';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=12';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=13';
+import { mark } from './brand.js?v=13';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=13';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=13';
+import { mountTools } from './tools.js?v=13';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=13';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,6 +35,9 @@ const ICON = {
   tuner:'<path d="M7 2a1.500 1.500 0 0 1 1.500 1.500V9a3.500 3.500 0 0 0 7 0V3.500a1.500 1.500 0 0 1 3 0V9a6.500 6.500 0 0 1-5 6.300V20.500a1.500 1.500 0 0 1-3 0V15.300A6.500 6.500 0 0 1 5.500 9V3.500A1.500 1.500 0 0 1 7 2z"/>',
   metro:'<path fill-rule="evenodd" d="M9.600 2h4.800a2 2 0 0 1 1.900 1.500l1.100 4-2.300 2.800L13.700 5h-3.400L7.600 15h4.600l6.300-7.700a1.300 1.300 0 0 1 2 1.700l-1.600 2 2.300 8.400a2 2 0 0 1-1.900 2.600H4.700a2 2 0 0 1-1.900-2.600l4.900-15.900A2 2 0 0 1 9.600 2z"/>',
   dict:'<path fill-rule="evenodd" d="M4.500 2h15A1.500 1.500 0 0 1 21 3.500v17a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 20.500v-17A1.500 1.500 0 0 1 4.500 2zM5.500 6.500v4h5.500v-4zm7.500 0v4h5.500v-4zm-7.500 6v6.500h5.500v-6.500zm7.500 0v6.500h5.500v-6.500z"/><circle cx="12" cy="15.700" r="2.600"/>',
+  cart:'<path fill-rule="evenodd" d="M6.500 2H19a1.500 1.500 0 0 1 1.500 1.500v17A1.500 1.500 0 0 1 19 22H6.500a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM6.500 17.500a1 1 0 0 0 0 2H18v-2zM15 5.500l-5 1.200v5.100a2.100 2.100 0 1 0 1.600 2V9l1.900-.500v2.300a2.100 2.100 0 1 0 1.500 2z"/>',
+  plus:'<path d="M12 4a1.600 1.600 0 0 1 1.600 1.600v4.800h4.800a1.600 1.600 0 0 1 0 3.200h-4.800v4.800a1.600 1.600 0 0 1-3.200 0v-4.800H5.600a1.600 1.600 0 0 1 0-3.200h4.800V5.600A1.600 1.600 0 0 1 12 4z"/>',
+  check:'<path d="M19.800 6.200a1.600 1.600 0 0 1 0 2.300l-9 9a1.600 1.600 0 0 1-2.300 0l-4.300-4.300a1.600 1.600 0 0 1 2.300-2.300l3.200 3.200 7.800-7.900a1.600 1.600 0 0 1 2.300 0z"/>',
   close:'<path d="M5.300 5.300a1.700 1.700 0 0 1 2.400 0L12 9.600l4.300-4.300a1.700 1.700 0 0 1 2.400 2.400L14.400 12l4.300 4.300a1.700 1.700 0 0 1-2.400 2.400L12 14.400l-4.300 4.300a1.700 1.700 0 0 1-2.400-2.400L9.600 12 5.300 7.700a1.700 1.700 0 0 1 0-2.400z"/>',
   theme:'<path d="M20.5 14.300A9 9 0 0 1 9.7 3.500a1 1 0 0 0-1.3-1.2 10.2 10.2 0 1 0 13.3 13.3 1 1 0 0 0-1.2-1.300z"/>',
   search:'<path fill-rule="evenodd" d="M10.5 2.500a8 8 0 1 0 4.7 14.500l4 4a1.5 1.5 0 0 0 2.1-2.100l-4-4A8 8 0 0 0 10.5 2.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/>',
@@ -62,7 +65,7 @@ function pick(vs, lang) {
   for (const l of order) { const v = vs.find(x => slang(x) === l); if (v) return v; }
   return vs[0];
 }
-const row = s => `<li><a class="song" href="#/c/${s.id}"><span class="s-t">${esc(s.title)}</span><span class="s-a">${esc([s.artist, s.year, ...s.vers.filter(v => v !== s).map(v => v.title)].filter(Boolean).join(' · '))}</span><span class="s-m"><span class="s-l">${s.vers.map(v => `<abbr title="${LNAME[v.lang]}">${v.lang}</abbr>`).join('')}</span>${s.key ? `<em>${esc(display(s.key, prefs.notation))}</em>` : ''}${s.audio ? `<small>${t('audio')}</small>` : ''}</span></a></li>`;
+const row = s => `<li>${cartBtn(s)}<a class="song" href="#/c/${s.id}"><span class="s-t">${esc(s.title)}</span><span class="s-a">${esc([s.artist, s.year, ...s.vers.filter(v => v !== s).map(v => v.title)].filter(Boolean).join(' · '))}</span><span class="s-m"><span class="s-l">${s.vers.map(v => `<abbr title="${LNAME[v.lang]}">${v.lang}</abbr>`).join('')}</span>${s.key ? `<em>${esc(display(s.key, prefs.notation))}</em>` : ''}${s.audio ? `<small>${t('audio')}</small>` : ''}</span></a></li>`;
 
 /* ---------- Inicio ---------- */
 function home(main) {
@@ -204,6 +207,89 @@ function lineHtml(parts, show) {
   return html;
 }
 
+/** Texto ChordPro de una canción: con acordes («chords») o la hoja de letra si la tiene («lyrics»). */
+async function sheetText(s, kind) {
+  const [c, l] = await Promise.all([localFile(s, 'chords'), localFile(s, 'lyrics')]);
+  if (kind === 'lyrics' && l) { const r = await fetch(l); if (!r.ok) throw new Error(l); return readPdf(await r.arrayBuffer()); }
+  const r = await getSheet(s, c || (!s.prog && l)); if (!r) throw new Error('sheet ' + s.id);
+  return r.text;
+}
+const asset = async f => { const r = await fetch(new URL('../' + f, import.meta.url)); if (!r.ok) throw new Error(f); return new Uint8Array(await r.arrayBuffer()); };
+const busy = async (b, f) => { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-busy', 'true'); try { await f(); } catch (e) { console.error(e); toast(t('dlFail')); } finally { b.disabled = false; b.removeAttribute('aria-busy'); } };
+function saveAs(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---------- Mi cancionero ---------- */
+// Cada canción se guarda con el tono y la cejilla que tenga al añadirla: [{ id, t, c }].
+const cart = () => store.get('cart', []).filter(i => byId.has(i.id));
+const hasText = s => !!(s.prog || s.repo?.includes('lyrics'));
+let here = null, drawCart = () => {};
+function cartBtn(s, full) {
+  if (!hasText(s)) return '';
+  const on = cart().some(i => i.id === s.id);
+  return `<button class="${full ? 'btn tocart' : 'addc'}" data-cart="${s.id}" ${full ? 'data-full' : ''} aria-pressed="${on}"${full ? '' : ` aria-label="${esc(t('cartAdd') + ': ' + s.title)}" title="${t(on ? 'cartOn' : 'cartAdd')}"`}>${icon(on ? 'check' : 'plus')}${full ? `<span>${t(on ? 'cartOn' : 'cartAdd')}</span>` : ''}</button>`;
+}
+function setCart(l) {
+  store.set('cart', l);
+  $$('[data-cart]').forEach(b => {
+    const on = l.some(i => i.id === b.dataset.cart); if ((b.getAttribute('aria-pressed') === 'true') === on) return;
+    b.setAttribute('aria-pressed', on); $('.ic', b).outerHTML = icon(on ? 'check' : 'plus');
+    if ('full' in b.dataset) $('span', b).textContent = t(on ? 'cartOn' : 'cartAdd'); else b.title = t(on ? 'cartOn' : 'cartAdd');
+  });
+  drawCart();
+}
+const toneNow = id => (here?.id === id ? { t: here.st.tr, c: here.st.capo } : { t: 0, c: 0 });
+/** Si la canción abierta ya está en «Mi cancionero», su tono sigue al de la página. */
+function cartTone() { const l = cart(), i = here && l.find(x => x.id === here.id); if (i) { Object.assign(i, toneNow(i.id)); setCart(l); } }
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-cart]'); if (!b) return;
+  const l = cart(), id = b.dataset.cart, on = l.some(i => i.id === id);
+  setCart(on ? l.filter(i => i.id !== id) : [...l, { id, ...toneNow(id) }]); toast(t(on ? 'cartOut' : 'cartIn'));
+});
+/** Contenido de la ventana: la selección y, al descargar, la pregunta. */
+function mountCart(root, badge) {
+  let ask = false, fmt = 'pdf', sure = false;
+  drawCart = () => {
+    const l = cart(), tone = i => { const s = byId.get(i.id); return s.key ? display(transpose(s.key, i.t, prefs.accidental), prefs.notation) + (i.c ? ` · ${t('capo').toLowerCase()} ${i.c}` : '') : t('lyrics'); };
+    badge.textContent = l.length || ''; badge.hidden = !l.length; if (!l.length) ask = false;
+    root.innerHTML = `<h2>${t('cart')}</h2>` + (!l.length ? `<p class="c-no">${t('cartEmpty')}</p><a class="btn pri" href="#/canciones">${t('songs')}</a>` : ask ? `<p class="c-q" id="c-q">${t('cartAsk')}</p>
+      <div class="seg" role="group" aria-label="${t('format')}">${[['pdf', 'PDF'], ['docx', 'Word']].map(([k, n]) => `<button data-fmt="${k}" aria-pressed="${fmt === k}">${n}</button>`).join('')}</div>
+      <button class="btn pri" data-go="chords">${t('cartBoth')}</button><button class="btn pri" data-go="lyrics">${t('cartOnly')}</button><p class="c-st" role="status"></p><button class="txt" data-back>${t('goBack')}</button>`
+      : `<label class="c-n">${t('cartName')}<input maxlength="80" value="${esc(store.get('cartName', ''))}" placeholder="${t('cartTitle')}"></label>
+      <p class="c-c"><span>${t('count', l.length)}</span><button class="txt" data-az>${t('sortAz')}</button></p>
+      <ol class="c-l">${l.map((i, n) => { const s = byId.get(i.id), h = new URLSearchParams(); if (i.t) h.set('t', i.t); if (i.c) h.set('c', i.c); return `<li><a href="#/c/${i.id}${h.size ? '?' + h : ''}"><b>${esc(s.title)}</b><small>${esc(tone(i))}</small></a><button data-m="${n},-1" ${n ? '' : 'disabled'} aria-label="${t('up')}: ${esc(s.title)}">↑</button><button data-m="${n},1" ${n < l.length - 1 ? '' : 'disabled'} aria-label="${t('down')}: ${esc(s.title)}">↓</button><button data-x="${n}" aria-label="${t('del')}: ${esc(s.title)}">×</button></li>`; }).join('')}</ol>
+      <button class="btn pri" data-ask>${t('download')}</button><button class="txt" data-clear>${t(sure ? 'confirmDel' : 'cartClear')}</button>`);
+    const on = (q, f) => $$(q, root).forEach(b => b.onclick = () => { if (q !== '[data-clear]') sure = false; f(b); });
+    on('[data-ask]', () => { ask = true; drawCart(); $('[data-go]', root).focus(); });
+    on('[data-back]', () => { ask = false; drawCart(); $('[data-ask]', root).focus(); });
+    on('[data-fmt]', b => { fmt = b.dataset.fmt; drawCart(); $(`[data-fmt="${fmt}"]`, root).focus(); });
+    on('[data-az]', () => setCart(cart().sort((a, b) => byId.get(a.id).sort.localeCompare(byId.get(b.id).sort, 'es'))));
+    on('[data-clear]', () => { if (sure) { sure = false; setCart([]); } else { sure = true; drawCart(); } $('[data-clear]', root)?.focus(); });
+    on('[data-m]', b => { const [n, d] = b.dataset.m.split(',').map(Number), x = cart(); [x[n], x[n + d]] = [x[n + d], x[n]]; setCart(x); ($(`[data-m="${n + d},${d}"]:not(:disabled)`, root) || $(`[data-m="${n + d},${-d}"]`, root)).focus(); });
+    on('[data-x]', b => { const n = +b.dataset.x; setCart(cart().filter((_, k) => k !== n)); ($(`[data-x="${n}"]`, root) || $('[data-ask]', root) || $('a', root)).focus(); });
+    on('[data-go]', b => busy(b, () => cartFile(b.dataset.go, fmt, (n, all) => { const p = $('.c-st', root); if (p) p.textContent = t('cartWait', n, all); })).then(() => { const p = $('.c-st', root); if (p) p.textContent = ''; }));
+    const inp = $('input', root); if (inp) inp.oninput = () => store.set('cartName', inp.value.trim());
+  };
+  drawCart();
+}
+async function cartFile(kind, ext, tell) {
+  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=13'), items = []; await m.setup(asset);
+  let next = 0, done = 0; tell(0, l.length);
+  // De seis en seis, para no pedir todas las hojas a la vez.
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (next < l.length) {
+      const n = next++, i = l[n], s = byId.get(i.id), cho = await sheetText(s, kind);
+      items[n] = { s, cho: chords ? m.mapChords(cho, c => transpose(c, i.t - i.c, prefs.accidental)) : m.onlyLyrics(cho), key: chords && s.key ? transpose(s.key, i.t, prefs.accidental) : '', capo: chords ? i.c : 0 };
+      tell(++done, l.length);
+    }
+  }));
+  const title = store.get('cartName', '') || t('cartTitle'), o = { title, notation: prefs.notation, lang: getLang() === 'pt' ? 'pt' : 'es', text: { index: t('index'), mode: t(chords ? 'cartBoth' : 'cartOnly'), count: t('count', l.length) } };
+  const name = title.replace(/[\\/:*?"<>|]/g, '') + (chords ? '' : ` - ${t('cartOnly')}`) + '.' + ext;
+  saveAs(ext === 'pdf' ? new Blob([(await m.makeBook(items, o)).bytes], { type: 'application/pdf' }) : await m.makeBookDocx(items, o, asset), name);
+}
+
 /* ---------- Canción ---------- */
 const dl = id => `https://drive.google.com/uc?export=download&id=${id}`;
 const drive = id => `https://drive.google.com/file/d/${id}/`;
@@ -221,12 +307,13 @@ async function song(main, id, qs) {
   const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: qs.get('r') && s.prog ? 'practice' : 'chords', blocks: null, local: false, note: '' };
   const yt = /youtube\.com\/watch\?v=([\w-]{11})/.exec(s.listen || '')?.[1];
   const lctx = listContext(qs, id);
+  here = { id, st };
 
   main.innerHTML = `<article class="wrap sheet">
     ${lctx.html}
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     ${s.vers.length > 1 ? `<div class="seg vers" role="group" aria-label="${t('songLang')}">${s.vers.map(v => `<button data-v="${v.id}" lang="${v.lang}" title="${esc(v.title)}" aria-pressed="${v === s}">${LNAME[v.lang]}</button>`).join('')}</div>` : ''}
-    <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${text ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
+    <div class="acts">${text ? cartBtn(s, true) : ''}<button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${text ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
     ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : s.listen && !yt ? `<section class="player"><audio controls preload="metadata" src="${esc(s.listen)}"></audio></section>` : ''}
     ${text ? `${s.prog ? `<div class="seg tabs" role="group">${['chords', 'practice', 'lyrics'].filter(k => k !== 'lyrics' || view.lyrics).map(k => `<button data-tab="${k}">${t(k === 'chords' ? 'both' : k)}</button>`).join('')}</div>` : ''}
     <section class="dls" aria-label="${t('download')}"><h2>${t('download')}</h2>${[s.prog && 'chords', 'lyrics'].filter(Boolean).map(k => `<p role="group" aria-label="${t(k === 'chords' ? 'dlChords' : 'lyrics')}"><span>${t(k === 'chords' ? 'dlChords' : 'lyrics')}</span><button class="btn" data-dl="${k}-pdf">PDF</button><button class="btn" data-dl="${k}-docx">Word</button></p>`).join('')}${s.prog ? '<small id="dl-t"></small>' : ''}</section>
@@ -248,20 +335,14 @@ async function song(main, id, qs) {
     const chords = kind === 'chords', stat = chords ? fChords : fLyrics, name = s.title.replace(/[\\/:*?"<>|]/g, '') + (chords ? tag() : ` - ${t('lyrics')}`);
     const local = store.get('sheet.' + id, null);
     if (ext === 'pdf' && stat && !local && !(chords && changed())) { const r = await fetch(stat); if (r.ok) return [await r.blob(), name + '.pdf']; }
-    const m = await import('./hoja.js?v=12'), load = async f => { const r = await fetch(new URL('../' + f, import.meta.url)); if (!r.ok) throw new Error(f); return new Uint8Array(await r.arrayBuffer()); };
-    let cho;
-    if (!chords && fLyrics) cho = await readPdf(await (await fetch(fLyrics)).arrayBuffer());
-    else { const r = await getSheet(s, fChords || (!s.prog && fLyrics)); if (!r) throw new Error('sheet'); cho = r.text; }
+    const m = await import('./hoja.js?v=13');
+    let cho = await sheetText(s, kind);
     cho = chords ? m.mapChords(cho, shape) : m.onlyLyrics(cho);
-    await m.setup(load);
+    await m.setup(asset);
     const o = chords ? { notation: prefs.notation, key: realKey(), capo: st.capo } : {};
-    return ext === 'pdf' ? [new Blob([(await m.makePdf(s, cho, o)).bytes], { type: 'application/pdf' }), name + '.pdf'] : [await m.makeDocx(s, cho, o, load), name + '.docx'];
+    return ext === 'pdf' ? [new Blob([(await m.makePdf(s, cho, o)).bytes], { type: 'application/pdf' }), name + '.pdf'] : [await m.makeDocx(s, cho, o, asset), name + '.docx'];
   }
-  const busy = async (b, f) => { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-busy', 'true'); try { await f(); } catch (e) { console.error(e); toast(t('dlFail')); } finally { b.disabled = false; b.removeAttribute('aria-busy'); } };
-  $$('[data-dl]').forEach(b => b.onclick = () => busy(b, async () => {
-    const [blob, name] = await sheetFile(...b.dataset.dl.split('-')), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  }));
+  $$('[data-dl]').forEach(b => b.onclick = () => busy(b, async () => saveAs(...await sheetFile(...b.dataset.dl.split('-')))));
   $('#print').onclick = e => {
     // En móvil y tableta la hoja se abre en otra pestaña, que tiene su propio botón de imprimir.
     const tab = matchMedia('(pointer: coarse)').matches ? window.open('', '_blank') : null;
@@ -294,10 +375,10 @@ async function song(main, id, qs) {
       <div class="ctl txtc"><span>${t('scroll')}</span><div><button class="wide" data-a="scroll" aria-pressed="${!!scrollTimer}">${scrollTimer ? t('stop') : t('start')}</button><input id="spd" type="range" min="1" max="10" value="${prefs.speed}" aria-label="${t('speed')}"></div></div>`;
     if (s.prog) { $('#nota').value = prefs.hide ? 'hide' : prefs.notation; $('#acc').value = prefs.accidental; }
     const act = { down: () => st.tr = (st.tr - 1) % 12, up: () => st.tr = (st.tr + 1) % 12, reset: () => st.tr = 0, small: () => prefs.size = Math.max(.7, prefs.size - .1), big: () => prefs.size = Math.min(2, prefs.size + .1), cols: () => prefs.cols = prefs.cols === 2 ? 1 : 2, scroll: toggleScroll, easy: () => { st.capo = easyCapo(used(), st.tr); toast(t('easyIs', st.capo)); } };
-    $$('[data-a]', $('#bar')).forEach(b => b.onclick = () => { const a = b.dataset.a; act[a](); savePrefs(); history.replaceState(null, '', withList(link())); draw(); $(`[data-a="${a}"]`)?.focus({ preventScroll: true }); });
+    $$('[data-a]', $('#bar')).forEach(b => b.onclick = () => { const a = b.dataset.a; act[a](); savePrefs(); cartTone(); history.replaceState(null, '', withList(link())); draw(); $(`[data-a="${a}"]`)?.focus({ preventScroll: true }); });
     $('#spd').oninput = e => { prefs.speed = +e.target.value; savePrefs(); };
     if (!s.prog) return;
-    $('#capo').onchange = e => { st.capo = +e.target.value; history.replaceState(null, '', withList(link())); draw(); $('#capo').focus({ preventScroll: true }); };
+    $('#capo').onchange = e => { st.capo = +e.target.value; cartTone(); history.replaceState(null, '', withList(link())); draw(); $('#capo').focus({ preventScroll: true }); };
     $('#nota').onchange = e => { prefs.hide = e.target.value === 'hide'; if (!prefs.hide) prefs.notation = e.target.value; savePrefs(); draw(); $('#nota').focus({ preventScroll: true }); };
     $('#acc').onchange = e => { prefs.accidental = e.target.value; savePrefs(); draw(); $('#acc').focus({ preventScroll: true }); };
   }
@@ -420,13 +501,14 @@ function listView(main, id, qs) {
   const isShared = id === 'compartida', all = lists(), l = isShared ? dec(qs) : all.find(x => x.id === id);
   if (!l) { location.replace('#/listas'); return; }
   const draw = () => {
-    main.innerHTML = `<div class="wrap"><p class="crumb"><a href="#/listas">${t('lists')}</a></p><header class="s-head"><h1>${esc(l.name)}</h1><div class="acts">${isShared ? `<button class="btn pri" id="sv">${t('saveList')}</button>` : `<button class="btn" id="sh">${t('share')}</button><button class="btn" id="rn">${t('rename')}</button><button class="btn" id="dl">${t('del')}</button>`}</div></header>
+    main.innerHTML = `<div class="wrap"><p class="crumb"><a href="#/listas">${t('lists')}</a></p><header class="s-head"><h1>${esc(l.name)}</h1><div class="acts">${isShared ? `<button class="btn pri" id="sv">${t('saveList')}</button>` : `<button class="btn" id="tc">${t('listCart')}</button><button class="btn" id="sh">${t('share')}</button><button class="btn" id="rn">${t('rename')}</button><button class="btn" id="dl">${t('del')}</button>`}</div></header>
     ${l.items.length ? `<ol class="setl">${l.items.map((it, n) => { const s = byId.get(it.id); return s ? `<li><a href="${isShared ? `#/c/${it.id}${it.t ? `?t=${it.t}` : ''}` : itemHref(it, l.id, n)}"><span class="s-t">${esc(s.title)}</span><span class="s-a">${esc(s.artist)}${s.key ? ` · ${esc(display(transpose(s.key, it.t), prefs.notation))}` : ''}</span></a>${isShared ? '' : `<span class="mv"><button data-u="${n}" ${n ? '' : 'disabled'} aria-label="${t('up')}: ${esc(s.title)}">↑</button><button data-d="${n}" ${n < l.items.length - 1 ? '' : 'disabled'} aria-label="${t('down')}: ${esc(s.title)}">↓</button><button data-r="${n}" aria-label="${t('del')}: ${esc(s.title)}">×</button></span>`}</li>` : ''; }).join('')}</ol>` : `<p class="empty">${t('emptyList')} <a href="#/canciones">${t('songs')}</a></p>`}</div>`;
     if (isShared) { $('#sv').onclick = () => { const n = { ...l, id: Date.now().toString(36) }; saveLists([...lists(), n]); toast(t('saved')); location.hash = '#/lista/' + n.id; }; return; }
     const swap = (a, b) => { [l.items[a], l.items[b]] = [l.items[b], l.items[a]]; saveLists(all); draw(); };
     $$('[data-u]').forEach(b => b.onclick = () => swap(+b.dataset.u, +b.dataset.u - 1));
     $$('[data-d]').forEach(b => b.onclick = () => swap(+b.dataset.d, +b.dataset.d + 1));
     $$('[data-r]').forEach(b => b.onclick = () => { l.items.splice(+b.dataset.r, 1); saveLists(all); draw(); });
+    $('#tc').onclick = () => { const c = cart(), add = l.items.filter(i => byId.has(i.id) && hasText(byId.get(i.id)) && !c.some(x => x.id === i.id)); setCart([...c, ...add.map(i => ({ id: i.id, t: i.t || 0, c: 0 }))]); toast(t('cartMany', add.length)); };
     $('#sh').onclick = () => share(location.href.split('#')[0] + '#/lista/compartida?' + enc(l), l.name);
     $('#rn').onclick = () => { const h = $('h1', main); h.innerHTML = `<input value="${esc(l.name)}" maxlength="80" aria-label="${t('listName')}">`; const i = $('input', h); i.focus(); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; i.onblur = () => { l.name = i.value.trim() || l.name; saveLists(all); draw(); }; };
     $('#dl').onclick = e => { if (e.target.dataset.sure) { saveLists(all.filter(x => x !== l)); location.hash = '#/listas'; } else { e.target.dataset.sure = 1; e.target.textContent = t('confirmDel'); } };
@@ -464,8 +546,8 @@ function tools(main) {
 // Botones fijos a la derecha: cada uno abre su herramienta en una ventana que entra desde el lateral.
 function dock() {
   const d = $('#dock'); let open = '';
-  d.innerHTML = `<div class="pane-box"><aside class="pane" id="pane" role="dialog" aria-label="${t('tools')}" inert><button class="sq" id="pane-x" aria-label="${t('close')}" title="${t('close')}">${icon('close')}</button>${toolHtml()}</aside></div>
-  <div class="dock" role="group" aria-label="${t('tools')}">${Object.keys(TOOLS).map(k => `<button data-open="${k}" aria-label="${t(k)}" title="${t(k)}" aria-controls="pane" aria-expanded="false">${icon(k)}<span>${t(k === 'dict' ? 'chordsTab' : k)}</span></button>`).join('')}</div>`;
+  d.innerHTML = `<div class="pane-box"><aside class="pane" id="pane" role="dialog" aria-label="${t('tools')}" inert><button class="sq" id="pane-x" aria-label="${t('close')}" title="${t('close')}">${icon('close')}</button>${toolHtml()}<section class="t-cart" data-tool="cart"></section></aside></div>
+  <div class="dock" role="group" aria-label="${t('tools')}">${[...Object.keys(TOOLS), 'cart'].map(k => `<button data-open="${k}" aria-label="${t(k)}" title="${t(k)}" aria-controls="pane" aria-expanded="false">${icon(k)}<span>${t(k === 'dict' ? 'chordsTab' : k)}</span>${k === 'cart' ? '<i class="n" hidden></i>' : ''}</button>`).join('')}</div>`;
   const pane = $('#pane'), btn = k => $(`[data-open="${k}"]`, d);
   const w = wireTools(pane, on => btn('metro').classList.toggle('live', on));
   const show = k => {
@@ -479,18 +561,19 @@ function dock() {
     if (k === 'dict') w.draw();
     $('#pane-x').focus({ preventScroll: true });
   };
+  mountCart($('.t-cart', pane), $('.n', d));
   closeDock = () => { if (open) show(''); };
   $$('[data-open]', d).forEach(b => b.onclick = () => show(open === b.dataset.open ? '' : b.dataset.open));
   $('#pane-x').onclick = closeDock;
 }
 // En captura, porque el diccionario vuelve a dibujar sus botones al pulsarlos.
-addEventListener('click', e => { if (!e.target.closest?.('#dock')) closeDock(); }, true);
+addEventListener('click', e => { if (e.isTrusted && !e.target.closest?.('#dock')) closeDock(); }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeDock(); });
 addEventListener('blur', () => { if (document.activeElement?.tagName === 'IFRAME') closeDock(); });
 
 /* ---------- Rutas ---------- */
 function render() {
-  stopScroll(); stopTools.forEach(f => f()); stopTools = []; stopPlay(); leaveView?.(); leaveView = null; $$('dialog').forEach(d => d.close());
+  here = null; stopScroll(); stopTools.forEach(f => f()); stopTools = []; stopPlay(); leaveView?.(); leaveView = null; $$('dialog').forEach(d => d.close());
   const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [route, id] = path.split('/'), qs = new URLSearchParams(q), main = $('#main');
   frame(route === 'c' ? 'canciones' : route === 'lista' ? 'listas' : route);
   document.title = 'Cancionero MarCha'; dock();
