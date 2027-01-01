@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=14';
-import { mark } from './brand.js?v=14';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=14';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=14';
-import { mountTools } from './tools.js?v=14';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=14';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=15';
+import { mark } from './brand.js?v=15';
+import { DRIVE_API_KEY, SOCIAL } from './config.js?v=15';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=15';
+import { mountTools } from './tools.js?v=15';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=15';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,7 +56,7 @@ function frame(route) {
     r.dataset.theme = dark ? 'light' : 'dark'; localStorage.setItem('cm.theme', r.dataset.theme);
   };
   $('.skip').onclick = e => { e.preventDefault(); $('#main').focus(); };
-  $('#foot').innerHTML = `${mark('logo', 'MarCha')}<p>${t('foot')} <a href="${SOURCE_SITE}" target="_blank" rel="noopener">${t('footLink')}</a>. ${t('offline')}</p><p><a href="${SUGGEST_FORM}" target="_blank" rel="noopener">${t('suggest')}</a></p>`;
+  $('#foot').innerHTML = `${mark('logo', 'MarCha')}<nav class="soc" aria-label="${t('social')}">${SOCIAL.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener" aria-label="${n}" title="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></a>`).join('')}</nav>`;
 }
 
 // Las versiones de una canción en varios idiomas forman un grupo y ocupan una sola línea del índice.
@@ -275,7 +275,7 @@ function mountCart(root, badge) {
   drawCart();
 }
 async function cartFile(kind, ext, tell) {
-  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=14'), items = []; await m.setup(asset);
+  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=15'), items = []; await m.setup(asset);
   let next = 0, done = 0; tell(0, l.length);
   // De seis en seis, para no pedir todas las hojas a la vez.
   await Promise.all(Array.from({ length: 6 }, async () => {
@@ -335,7 +335,7 @@ async function song(main, id, qs) {
     const chords = kind === 'chords', stat = chords ? fChords : fLyrics, name = s.title.replace(/[\\/:*?"<>|]/g, '') + (chords ? tag() : ` - ${t('lyrics')}`);
     const local = store.get('sheet.' + id, null);
     if (ext === 'pdf' && stat && !local && !(chords && changed())) { const r = await fetch(stat); if (r.ok) return [await r.blob(), name + '.pdf']; }
-    const m = await import('./hoja.js?v=14');
+    const m = await import('./hoja.js?v=15');
     let cho = await sheetText(s, kind);
     cho = chords ? m.mapChords(cho, shape) : m.onlyLyrics(cho);
     await m.setup(asset);
