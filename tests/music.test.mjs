@@ -73,3 +73,9 @@ test('hojas a dos columnas: cada columna se lee entera y «EM» no es un acorde'
   assert.match(out, /\[G\]uma linha\n\[G\]outra linha\n\[G\]mais linha\n\n\[D\]direita um\n/);
   assert.doesNotMatch(pdfToChordPro([[it('G', 50, 712), it('VENTOS EM CADA', 50, 700)]]), /\[EM\]/);
 });
+
+test('catálogo: idioma en todas y versiones en idiomas distintos', () => {
+  const s = JSON.parse(fs.readFileSync(new URL('../data/canciones.json', import.meta.url))), g = {};
+  for (const x of s) { assert.match(x.lang, /^(es|pt|it|fr|la|en|ca|gl)$/, x.id); if (x.group) (g[x.group] ??= []).push(x.lang); }
+  for (const [k, l] of Object.entries(g)) { assert.ok(l.length > 1, k); assert.equal(new Set(l).size, l.length, k); }
+});

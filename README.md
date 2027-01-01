@@ -1,6 +1,6 @@
 # Cancionero MarCha
 
-Cancionero web de Marcha Compostela: 134 canciones, a partir del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/) y de los cancioneros «Com Paixão», en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
+Cancionero web de Marcha Compostela: 659 letras de 642 canciones, a partir del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/) y de los cancioneros «Com Paixão», «GVX DAVIDA» y el cancionero comentado de la Pascua Joven. La página está en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
 
 ## Qué hace
 
@@ -19,7 +19,7 @@ La página busca cada archivo primero en este repositorio y, si no está, abre e
 | Carpeta | Contenido |
 | --- | --- |
 | `pdf/acordes/` | PDF de letra con acordes. La página lee su texto y coloca cada acorde sobre su sílaba, con cambio de tono. |
-| `pdf/letras/` | PDF de solo letra, para descargar. |
+| `pdf/letras/` | PDF de solo letra, para descargar. Si la canción no tiene acordes, la página enseña la letra de este archivo. |
 | `audios/` | MP3. |
 
 Los audios deben llamarse igual que en Drive (están en `audios/README.md`). El repositorio es público: conviene subir solo obras propias o con permiso de sus autores. GitHub admite 25 MB por archivo desde el navegador y Pages, 1 GB en total.
@@ -28,7 +28,7 @@ Como alternativa a `pdf/acordes/`, se puede poner una clave de Google Drive API,
 
 ## Añadir una canción
 
-Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`), `files` los nombres de los archivos en las carpetas, `repo` los tipos que ya están en el repositorio (`["chords","lyrics"]`), `listen` un enlace de YouTube (se ve en un visualizador junto a la letra) o a un MP3, y `prog` es la secuencia de acordes:
+Añadir una línea a `data/canciones.json`. `lang` es el idioma de la canción (`es`, `pt`, `it`, `fr`, `la`…). Las versiones de una misma canción en varios idiomas llevan el mismo `group`: ocupan una sola línea del índice y se cambia de una a otra dentro de la canción. `tags` son las categorías, tomadas del índice temático de GVX DAVIDA, e `ini` es el primer verso, para buscar. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`), `files` los nombres de los archivos en las carpetas, `repo` los tipos que ya están en el repositorio (`["chords","lyrics"]`), `listen` un enlace de YouTube (se ve en un visualizador junto a la letra) o a un MP3, y `prog` es la secuencia de acordes:
 
 ```json
 {"id":"mi-cancion","title":"Mi canción","artist":"Autor","chords":"ID","lyrics":"ID","audio":"ID","repo":["chords"],"files":{"chords":"Mi canción (Autor).pdf","audio":"Mi canción (Autor).mp3"},"tags":["hinos"],"year":"2022-2023","prog":[{"t":"intro","l":["D G D A (2x)"]},{"t":"estrofe","l":["D G"]},{"t":"refrao","l":["G A D"]}]}
