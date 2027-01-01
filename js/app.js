@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=10';
-import { mark } from './brand.js?v=10';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=10';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=10';
-import { mountTools, stopTools } from './tools.js?v=10';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=10';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=11';
+import { mark } from './brand.js?v=11';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=11';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=11';
+import { mountTools } from './tools.js?v=11';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=11';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -32,6 +32,10 @@ const ICON = {
   share:'<path d="M12 1.800l5.6 5.600a1.5 1.5 0 0 1-2.1 2.100L13.5 7.500V15a1.5 1.5 0 0 1-3 0V7.500l-2 2a1.5 1.5 0 0 1-2.1-2.100z"/><path d="M4 11.500a1.5 1.5 0 0 1 3 0V18h10v-6.500a1.5 1.5 0 0 1 3 0V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
   print:'<rect x="7" y="2.5" width="10" height="5" rx="1.2"/><path d="M4.5 8.500h15A2.5 2.5 0 0 1 22 11v5a2 2 0 0 1-2 2h-1v-4.500H5V18H4a2 2 0 0 1-2-2v-5a2.5 2.5 0 0 1 2.5-2.500z"/><rect x="7" y="15" width="10" height="6.5" rx="1.2"/>',
   slides:'<rect x="2" y="3.5" width="20" height="13.5" rx="2.5"/><rect x="7" y="18.5" width="10" height="3" rx="1.5"/>',
+  tuner:'<path d="M7 2a1.500 1.500 0 0 1 1.500 1.500V9a3.500 3.500 0 0 0 7 0V3.500a1.500 1.500 0 0 1 3 0V9a6.500 6.500 0 0 1-5 6.300V20.500a1.500 1.500 0 0 1-3 0V15.300A6.500 6.500 0 0 1 5.500 9V3.500A1.500 1.500 0 0 1 7 2z"/>',
+  metro:'<path fill-rule="evenodd" d="M9.600 2h4.800a2 2 0 0 1 1.900 1.500l1.100 4-2.300 2.800L13.700 5h-3.400L7.600 15h4.600l6.300-7.700a1.300 1.300 0 0 1 2 1.700l-1.600 2 2.300 8.400a2 2 0 0 1-1.900 2.600H4.700a2 2 0 0 1-1.900-2.600l4.900-15.900A2 2 0 0 1 9.600 2z"/>',
+  dict:'<path fill-rule="evenodd" d="M4.500 2h15A1.500 1.500 0 0 1 21 3.500v17a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 20.500v-17A1.500 1.500 0 0 1 4.500 2zM5.500 6.500v4h5.500v-4zm7.500 0v4h5.500v-4zm-7.500 6v6.500h5.500v-6.500zm7.500 0v6.500h5.500v-6.500z"/><circle cx="12" cy="15.700" r="2.600"/>',
+  close:'<path d="M5.300 5.300a1.700 1.700 0 0 1 2.400 0L12 9.600l4.300-4.300a1.700 1.700 0 0 1 2.400 2.400L14.400 12l4.300 4.300a1.700 1.700 0 0 1-2.400 2.400L12 14.400l-4.300 4.300a1.700 1.700 0 0 1-2.400-2.400L9.600 12 5.300 7.700a1.700 1.700 0 0 1 0-2.400z"/>',
   theme:'<path d="M20.5 14.300A9 9 0 0 1 9.7 3.500a1 1 0 0 0-1.3-1.2 10.2 10.2 0 1 0 13.3 13.3 1 1 0 0 0-1.2-1.300z"/>',
   search:'<path fill-rule="evenodd" d="M10.5 2.500a8 8 0 1 0 4.7 14.500l4 4a1.5 1.5 0 0 0 2.1-2.100l-4-4A8 8 0 0 0 10.5 2.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/>',
 };
@@ -396,30 +400,65 @@ function listView(main, id, qs) {
 }
 
 /* ---------- Herramientas ---------- */
-function tools(main) {
-  const R = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], Q = ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2'];
+const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], QUALS = ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2'];
+const TOOLS = {
+  tuner: () => `<h2>${t('tuner')}</h2><div id="tn-dial" class="dial"><i></i></div><p class="big" id="tn-note">–</p><p id="tn-msg" role="status">${t('tunerHelp')}</p><button class="btn pri" id="tn-btn">${t('start')}</button>`,
+  metro: () => `<h2>${t('metro')}</h2><p class="tempo"><output class="big" id="mt-out">90</output><span>${t('bpm')}</span></p><input id="mt-bpm" type="range" min="40" max="208" value="90" aria-label="${t('bpm')}"><div class="beats"><span id="mt-dots" class="dots"></span><label>${t('beats')} <select id="mt-beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></div><button class="btn pri" id="mt-btn">${t('start')}</button>`,
+  dict: () => `<h2>${t('dict')}</h2><div class="d-in"><h3>${t('root')}</h3><div class="pick" id="d-r" role="group" aria-label="${t('root')}"></div><h3>${t('type')}</h3><div class="pick" id="d-q" role="group" aria-label="${t('type')}"></div></div><div class="d-out"><p class="big" id="d-n" role="status"></p><ul class="dgs" id="d-o"></ul></div>`,
+};
+const toolHtml = () => Object.entries(TOOLS).map(([k, f]) => `<section class="t-${k}" data-tool="${k}">${f()}</section>`).join('');
+let stopTools = [], closeDock = () => {};
+/** Activa las tres herramientas dentro de «root» y devuelve sus mandos. */
+function wireTools(root, onMetro) {
   const dc = { r: 'C', q: '' };
-  main.innerHTML = `<div class="wrap"><h1 class="page">${t('tools')}</h1><div class="tools">
-    <section><h2>${t('tuner')}</h2><div id="tn-dial" class="dial"><i></i></div><p class="big" id="tn-note">–</p><p id="tn-msg" role="status">${t('tunerHelp')}</p><button class="btn pri" id="tn-btn">${t('start')}</button></section>
-    <section><h2>${t('metro')}</h2><p class="big"><output id="mt-out">90</output></p><p>${t('bpm')}</p><input id="mt-bpm" type="range" min="40" max="208" value="90" aria-label="${t('bpm')}"><p id="mt-dots" class="dots"></p><p><label>${t('beats')} <select id="mt-beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></p><button class="btn pri" id="mt-btn">${t('start')}</button></section>
-    <section class="dict"><h2>${t('dict')}</h2><p class="pick" id="d-r" role="group" aria-label="${t('root')}"></p><p class="pick" id="d-q" role="group" aria-label="${t('type')}"></p><p class="big" id="d-n"></p><ul class="dgs" id="d-o"></ul></section></div></div>`;
   const draw = () => {
-    $('#d-r').innerHTML = R.map(r => `<button aria-pressed="${r === dc.r}" data-r="${r}">${display(r, prefs.notation)}</button>`).join('');
-    $('#d-q').innerHTML = Q.map(q => `<button aria-pressed="${q === dc.q}" data-q="${q}">${q || 'M'}</button>`).join('');
-    const c = dc.r + dc.q; $('#d-n').textContent = display(c, prefs.notation);
-    $('#d-o').innerHTML = ['guitar', 'uke', 'piano'].map(i => `<li><b>${t(i)}</b>${diagram(c, i)}</li>`).join('');
-    $$('[data-r]', main).forEach(b => b.onclick = () => { dc.r = b.dataset.r; draw(); $(`[data-r="${dc.r}"]`).focus(); });
-    $$('[data-q]', main).forEach(b => b.onclick = () => { dc.q = b.dataset.q; draw(); $(`[data-q="${dc.q}"]`).focus(); });
+    $('#d-r', root).innerHTML = ROOTS.map(r => `<button aria-pressed="${r === dc.r}" data-r="${r}">${display(r, prefs.notation)}</button>`).join('');
+    $('#d-q', root).innerHTML = QUALS.map(q => `<button aria-pressed="${q === dc.q}" data-q="${q}">${q || 'M'}</button>`).join('');
+    const c = dc.r + dc.q; $('#d-n', root).textContent = display(c, prefs.notation);
+    $('#d-o', root).innerHTML = ['guitar', 'uke', 'piano'].map(i => `<li><b>${t(i)}</b>${diagram(c, i)}</li>`).join('');
+    for (const k of ['r', 'q']) $$(`[data-${k}]`, root).forEach(b => b.onclick = () => { dc[k] = b.dataset[k]; draw(); $(`[data-${k}="${dc[k]}"]`, root).focus(); });
   };
-  draw(); mountTools(main, prefs.notation);
+  draw();
+  const m = mountTools(root, () => prefs.notation, onMetro); stopTools.push(m.stop);
+  return { ...m, draw };
 }
+function tools(main) {
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('tools')}</h1><div class="tools">${toolHtml()}</div></div>`;
+  wireTools(main);
+}
+// Botones fijos a la derecha: cada uno abre su herramienta en una ventana que entra desde el lateral.
+function dock() {
+  const d = $('#dock'); let open = '';
+  d.innerHTML = `<div class="pane-box"><aside class="pane" id="pane" role="dialog" aria-label="${t('tools')}" inert><button class="sq" id="pane-x" aria-label="${t('close')}" title="${t('close')}">${icon('close')}</button>${toolHtml()}</aside></div>
+  <div class="dock" role="group" aria-label="${t('tools')}">${Object.keys(TOOLS).map(k => `<button data-open="${k}" aria-label="${t(k)}" title="${t(k)}" aria-controls="pane" aria-expanded="false">${icon(k)}<span>${t(k === 'dict' ? 'chordsTab' : k)}</span></button>`).join('')}</div>`;
+  const pane = $('#pane'), btn = k => $(`[data-open="${k}"]`, d);
+  const w = wireTools(pane, on => btn('metro').classList.toggle('live', on));
+  const show = k => {
+    if (k !== 'tuner') w.stopTuner();
+    const back = open; open = k;
+    $$('[data-open]', d).forEach(b => b.setAttribute('aria-expanded', b.dataset.open === k));
+    pane.classList.toggle('on', !!k); pane.inert = !k;
+    if (!k) { if (pane.contains(document.activeElement) || document.activeElement === document.body) btn(back)?.focus({ preventScroll: true }); return; }
+    $$('[data-tool]', pane).forEach(s => s.hidden = s.dataset.tool !== k);
+    pane.setAttribute('aria-label', t(k)); pane.scrollTop = 0;
+    if (k === 'dict') w.draw();
+    $('#pane-x').focus({ preventScroll: true });
+  };
+  closeDock = () => { if (open) show(''); };
+  $$('[data-open]', d).forEach(b => b.onclick = () => show(open === b.dataset.open ? '' : b.dataset.open));
+  $('#pane-x').onclick = closeDock;
+}
+// En captura, porque el diccionario vuelve a dibujar sus botones al pulsarlos.
+addEventListener('click', e => { if (!e.target.closest?.('#dock')) closeDock(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDock(); });
+addEventListener('blur', () => { if (document.activeElement?.tagName === 'IFRAME') closeDock(); });
 
 /* ---------- Rutas ---------- */
 function render() {
-  stopScroll(); stopTools(); stopPlay(); leaveView?.(); leaveView = null; $$('dialog').forEach(d => d.close());
+  stopScroll(); stopTools.forEach(f => f()); stopTools = []; stopPlay(); leaveView?.(); leaveView = null; $$('dialog').forEach(d => d.close());
   const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [route, id] = path.split('/'), qs = new URLSearchParams(q), main = $('#main');
   frame(route === 'c' ? 'canciones' : route === 'lista' ? 'listas' : route);
-  document.title = 'Cancionero MarCha';
+  document.title = 'Cancionero MarCha'; dock();
   ({ canciones: () => index(main, qs), c: () => song(main, decodeURIComponent(id || ''), qs), listas: () => listsView(main), lista: () => listView(main, id, qs), herramientas: () => tools(main) }[route] || (() => home(main)))();
 }
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });

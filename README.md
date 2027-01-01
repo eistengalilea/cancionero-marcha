@@ -45,3 +45,14 @@ Añadir una línea a `data/canciones.json`. `lang` es el idioma de la canción (
 ## Marca
 
 El diseño sigue el Manual de la Marca de MarCha: azul oscuro `#312A4E`, lila `#87689B`, naranja `#D37D00`, verde `#869830` y amarillo `#D5A53C`; Montserrat en títulos y Roboto en textos largos. Los trazados de `js/brand.js` son los vectores del manual: no se deben redibujar, deformar ni recolorear (solo azul, blanco o negro).
+
+## Modelo de PDF
+
+`herramientas/adaptar-pdf.mjs` pasa las hojas al modelo con la marca MarCha (una página, dos como máximo, con los acordes en un lateral). Hace falta Node 22:
+
+```
+cd herramientas && npm install
+node adaptar-pdf.mjs --ids agora,alma-misionera --salida /tmp/ejemplos   # unas canciones, en otra carpeta
+node adaptar-pdf.mjs --prueba                                            # cuenta las páginas sin escribir nada
+node adaptar-pdf.mjs --todos                                             # rehace todos los PDF del repositorio
+```

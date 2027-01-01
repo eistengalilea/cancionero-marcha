@@ -303,3 +303,43 @@ b,.s-t,.song .s-m em{font-weight:600}
 @media(max-width:52rem){.vers{margin-left:0;order:3;width:100%}.vers button{flex:1}.filters .seg:first-child{display:grid;grid-template-columns:repeat(3,1fr)}.filters .seg:first-child button{border-left:0}}
 @media print{.vers{display:none!important}}
 @media(max-width:40rem){.filters .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-1rem;padding:0 1rem .35rem;scrollbar-width:thin}.filters .chip{flex:none}}
+
+/* Herramientas: dos columnas iguales y el diccionario debajo, a todo el ancho */
+.tools{grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.75rem;padding-bottom:4rem}
+.tools section{border:1px solid var(--line);border-radius:1rem;padding:1.5rem 1.75rem 1.75rem;min-width:0}
+.t-tuner,.t-metro{display:flex;flex-direction:column;gap:1.25rem}
+[data-tool][hidden]{display:none}
+[data-tool] h2{margin:0}[data-tool] h3{margin:0 0 .5rem;font-size:.9rem;font-weight:500;color:var(--soft)}
+[data-tool] p{margin:0}[data-tool] .big{margin:0;line-height:1}
+.t-tuner .dial,#mt-bpm{width:100%;max-width:none;margin:0}
+.t-tuner .big,.t-tuner #tn-msg{text-align:center}
+.t-tuner #tn-msg{min-height:3em;text-wrap:balance}
+.t-tuner .btn,.t-metro .btn{margin-top:auto;justify-content:center;width:100%}
+.tempo{display:flex;align-items:baseline;gap:.75rem}
+.beats{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.9rem 1.25rem}.beats label{display:flex;align-items:center;gap:.6rem}
+.t-dict{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.25rem 3rem}.t-dict h2{grid-column:1/-1}
+[data-tool] .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.5rem,1fr));gap:.5rem;margin:0}.d-in .pick+h3{margin-top:1.25rem}
+.pick button{min-width:0;padding:0 .2rem}
+.d-out{display:grid;gap:1.25rem;align-content:start}
+.t-dict .dgs{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start}.t-dict .dgs b{margin-bottom:.4rem}.t-dict .dgs svg{max-width:7rem;max-height:8rem}
+@media(max-width:52rem){.tools{grid-template-columns:minmax(0,1fr);gap:1.25rem}.tools section{padding:1.25rem}.t-dict{grid-template-columns:minmax(0,1fr)}}
+
+/* Botones fijos y ventana lateral */
+.dock{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:6;display:grid;gap:.5rem;padding-right:env(safe-area-inset-right)}
+.dock button{display:grid;justify-items:center;align-content:center;gap:.3rem;width:4.9rem;height:4.1rem;border:0;border-radius:1rem 0 0 1rem;background:var(--fill);color:var(--onfill);font:500 .72rem/1 Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px var(--bg)}
+.dock .ic{width:1.45rem;height:1.45rem}
+.dock button:hover{opacity:.88}.dock [aria-expanded=true]{background:#87689b;color:#fff}
+.dock button:focus-visible{outline:3px solid var(--yel);outline-offset:-5px}
+.dock .live .ic{color:var(--yel);animation:late .7s ease-in-out infinite alternate}@keyframes late{to{transform:rotate(12deg)}}
+.pane-box{position:fixed;inset:0 0 0 auto;width:min(28rem,100%);overflow:hidden;pointer-events:none;z-index:5}
+.pane{position:absolute;right:5.5rem;top:50%;width:min(21.5rem,calc(100% - 6rem));max-height:calc(100dvh - 2rem);overflow:auto;overscroll-behavior:contain;padding:1.35rem;border:1px solid var(--line);border-radius:1rem;background:var(--bg);color:var(--ink);box-shadow:0 .6rem 2rem #1d183040;transform:translate(calc(100% + 6rem),-50%);visibility:hidden;transition:transform .28s ease-out,visibility .28s}
+.pane.on{transform:translate(0,-50%);visibility:visible;pointer-events:auto}
+.pane h2{padding-right:3rem;min-height:2.75rem;display:flex;align-items:center}
+#pane-x{position:absolute;right:1.1rem;top:1.35rem;width:2.75rem;height:2.75rem}
+.pane .t-dict{grid-template-columns:minmax(0,1fr)}.pane .pick{grid-template-columns:repeat(4,1fr)}.pane .d-out{border-top:1px solid var(--line);padding-top:1.25rem}
+@media(max-width:78rem){.dock button{width:2.75rem;height:3rem}.dock span{display:none}.pane{right:3.5rem;width:min(21.5rem,calc(100% - 4rem))}}
+@media(min-width:40.01rem) and (max-width:78rem){#main .wrap{padding-right:4rem}}
+@media(max-width:40rem){.lyr,.songs{padding-right:1.9rem}.pane{padding:1.1rem}}
+@media(prefers-reduced-motion:reduce){.dock .live .ic{animation:none}}
+@media print{#dock{display:none}.lyr{padding-right:0}}
+@media(max-width:40rem){.dock{top:auto;bottom:calc(1.25rem + env(safe-area-inset-bottom));transform:none}}

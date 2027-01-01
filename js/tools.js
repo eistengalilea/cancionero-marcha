@@ -1,6 +1,6 @@
 // Afinador, metrónomo y diccionario de acordes.
-import { t } from './i18n.js?v=10';
-import { display } from './music.js?v=10';
+import { t } from './i18n.js?v=11';
+import { display } from './music.js?v=11';
 
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
@@ -26,19 +26,19 @@ export function detectPitch(buf, rate) {
   return 0;
 }
 
-let stopAll = () => {};
-export const stopTools = () => stopAll();
-
-export function mountTools(root, notation) {
+/** Pone en marcha el afinador y el metrónomo que haya dentro de «root». `notation` es una función; `onMetro` avisa de si suena. */
+export function mountTools(root, notation, onMetro = () => {}) {
   const $ = s => root.querySelector(s);
-  let stream, actx, raf, timer, stopped = false;
+  let stream, actx, raf, timer, turn = 0;
 
-  const stopTuner = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach(x => x.stop()); stream = null; $('#tn-btn').textContent = t('start'); $('#tn-note').textContent = '–'; $('#tn-msg').textContent = t('tunerHelp'); $('#tn-dial').style.setProperty('--c', 0); };
+  const stopTuner = () => { turn++; cancelAnimationFrame(raf); stream?.getTracks().forEach(x => x.stop()); stream = null; $('#tn-btn').textContent = t('start'); $('#tn-note').textContent = '–'; $('#tn-msg').textContent = t('tunerHelp'); $('#tn-dial').style.setProperty('--c', 0); $('#tn-dial').classList.remove('ok'); };
   $('#tn-btn').onclick = async () => {
     if (stream) return stopTuner();
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    const mine = ++turn; let mic;
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
     catch { $('#tn-msg').textContent = t('noMic'); return; }
-    if (stopped) { stream.getTracks().forEach(x => x.stop()); return; }
+    if (mine !== turn) { mic.getTracks().forEach(x => x.stop()); return; }
+    stream = mic;
     actx ||= new AudioContext();
     await actx.resume();
     const an = actx.createAnalyser(); an.fftSize = 4096;
@@ -54,7 +54,7 @@ export function mountTools(root, notation) {
       const f = detectPitch(buf, actx.sampleRate);
       if (!f) return;
       const m = 69 + 12 * Math.log2(f / 440), n = Math.round(m), cents = Math.round((m - n) * 100);
-      $('#tn-note').textContent = display(NAMES[((n % 12) + 12) % 12], notation) + (Math.floor(n / 12) - 1);
+      $('#tn-note').textContent = display(NAMES[((n % 12) + 12) % 12], notation()) + (Math.floor(n / 12) - 1);
       $('#tn-dial').style.setProperty('--c', cents);
       $('#tn-dial').classList.toggle('ok', Math.abs(cents) <= 5);
       $('#tn-msg').textContent = Math.abs(cents) <= 5 ? t('ok') : cents < 0 ? t('low') : t('high');
@@ -72,22 +72,23 @@ export function mountTools(root, notation) {
     o.connect(g).connect(actx.destination); o.start(at); o.stop(at + .06);
   };
   const tick = () => {
+    if (!timer) return;
     while (nextAt < actx.currentTime + .1) {
       const b = beat % dots.children.length;
       click(nextAt, b === 0);
-      setTimeout(() => [...dots.children].forEach((d, i) => d.classList.toggle('on', i === b)), Math.max(0, (nextAt - actx.currentTime) * 1000));
+      setTimeout(() => timer && [...dots.children].forEach((d, i) => d.classList.toggle('on', i === b)), Math.max(0, (nextAt - actx.currentTime) * 1000));
       beat++; nextAt += 60 / bpm.value;
     }
   };
-  const stopMetro = () => { clearInterval(timer); timer = null; $('#mt-btn').textContent = t('start'); };
+  const stopMetro = () => { clearInterval(timer); timer = null; $('#mt-btn').textContent = t('start'); [...dots.children].forEach(d => d.classList.remove('on')); onMetro(false); };
   $('#mt-btn').onclick = async () => {
     if (timer) return stopMetro();
     actx ||= new AudioContext(); await actx.resume();
-    beat = 0; nextAt = actx.currentTime + .05; timer = setInterval(tick, 25); $('#mt-btn').textContent = t('stop');
+    beat = 0; nextAt = actx.currentTime + .05; timer = setInterval(tick, 25); $('#mt-btn').textContent = t('stop'); onMetro(true);
   };
   bpm.oninput = () => { out.textContent = bpm.value; };
   $('#mt-beats').onchange = drawDots;
   drawDots();
 
-  stopAll = () => { stopped = true; stopTuner(); stopMetro(); actx?.close(); stopAll = () => {}; };
+  return { stopTuner, stop() { stopTuner(); stopMetro(); actx?.close(); actx = null; } };
 }
