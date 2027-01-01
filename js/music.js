@@ -198,6 +198,10 @@ const OPEN = {
 const E_SHAPE = { '':'022100', m:'022000', 7:'020100', m7:'020000', maj7:'021100', sus4:'022200' };
 const A_SHAPE = { '':'x02220', m:'x02210', 7:'x02020', m7:'x02010', maj7:'x02120', sus4:'x02230', sus2:'x02200' };
 
+// Formas de acordes menos usados, relativas a la nota de la 5.ª cuerda.
+const RARE = { 6:[0,2,2,2,2], m6:[0,2,2,1,2], dim:[0,1,2,1], dim7:[0,1,-1,1], aug:[0,-1,-2,-2,-3], 9:[0,-1,0,0,0], m9:[0,-2,0,0,0] };
+const RARE_OPEN = { G6:'320000', Em6:'022020', D6:'xx0202', C6:'x32210', F6:'xx3231', Gm6:'3x233x', 'A#6':'x13333', Daug:'xx0332', Caug:'x32110', A9:'x02423' };
+
 export function fingering(chord) {
   const c = parseChord(chord);
   if (!c) return null;
@@ -206,7 +210,12 @@ export function fingering(chord) {
   if (OPEN[root + q]) return OPEN[root + q].split('').map(f => (f === 'x' ? -1 : +f));
   const e = (pc(root) - 4 + 12) % 12, a = (pc(root) - 9 + 12) % 12;
   const pick = E_SHAPE[q] && (!A_SHAPE[q] || e <= a) ? [E_SHAPE[q], e] : A_SHAPE[q] ? [A_SHAPE[q], a] : null;
-  return pick && pick[0].split('').map(f => (f === 'x' ? -1 : +f + pick[1]));
+  if (pick) return pick[0].split('').map(f => (f === 'x' ? -1 : +f + pick[1]));
+  const r = { mdim:'dim', '°':'dim', 'º':'dim', '+':'aug' }[q] ?? q, rare = RARE_OPEN[root + r];
+  if (rare) return rare.split('').map(f => (f === 'x' ? -1 : +f));
+  if (!RARE[r]) return null;
+  const low = Math.min(...RARE[r]), b = a + low < (low < 0 ? 1 : 0) ? a + 12 : a;
+  return [-1, ...RARE[r].map(n => b + n), ...(RARE[r].length < 5 ? [-1] : [])];
 }
 
 /* ---------- Ukelele, piano y tonalidad ---------- */

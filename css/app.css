@@ -343,3 +343,9 @@ b,.s-t,.song .s-m em{font-weight:600}
 @media(prefers-reduced-motion:reduce){.dock .live .ic{animation:none}}
 @media print{#dock{display:none}.lyr{padding-right:0}}
 @media(max-width:40rem){.dock{top:auto;bottom:calc(1.25rem + env(safe-area-inset-bottom));transform:none}}
+
+/* Descargas */
+.wrap>.dls{gap:.6rem 2rem;margin:1rem 0 1.1rem}.dls h2{font-size:1rem;margin:0}.dls p{display:flex;align-items:center;gap:.4rem;margin:0}.dls p span{margin-right:.35rem}
+.dls .btn{padding-inline:1rem}.dls [aria-busy]{opacity:.5;cursor:progress}.dls small{flex-basis:100%;color:var(--soft);font-size:.875rem}
+#pf{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none}
+@media(max-width:40rem){.dls h2{flex-basis:100%}.dls p{width:100%}.dls p span{min-width:9.4rem}}

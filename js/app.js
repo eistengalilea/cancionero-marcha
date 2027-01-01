@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=11';
-import { mark } from './brand.js?v=11';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=11';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=11';
-import { mountTools } from './tools.js?v=11';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=11';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=12';
+import { mark } from './brand.js?v=12';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=12';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=12';
+import { mountTools } from './tools.js?v=12';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=12';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -229,7 +229,7 @@ async function song(main, id, qs) {
     <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${text ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
     ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : s.listen && !yt ? `<section class="player"><audio controls preload="metadata" src="${esc(s.listen)}"></audio></section>` : ''}
     ${text ? `${s.prog ? `<div class="seg tabs" role="group">${['chords', 'practice', 'lyrics'].filter(k => k !== 'lyrics' || view.lyrics).map(k => `<button data-tab="${k}">${t(k === 'chords' ? 'both' : k)}</button>`).join('')}</div>` : ''}
-    <p class="dls"><span>${t('dlPdf')}</span>${s.prog ? `<a class="btn" ${fChords ? `href="${fChords}" download` : `href="${dl(s.chords)}"`} target="_blank" rel="noopener">${t('dlChords')}</a>` : ''}${view.lyrics ? `<a class="btn" ${fLyrics ? `href="${fLyrics}" download` : `href="${dl(s.lyrics)}"`} target="_blank" rel="noopener">${t('lyrics')}</a>` : ''}</p>
+    <section class="dls" aria-label="${t('download')}"><h2>${t('download')}</h2>${[s.prog && 'chords', 'lyrics'].filter(Boolean).map(k => `<p role="group" aria-label="${t(k === 'chords' ? 'dlChords' : 'lyrics')}"><span>${t(k === 'chords' ? 'dlChords' : 'lyrics')}</span><button class="btn" data-dl="${k}-pdf">PDF</button><button class="btn" data-dl="${k}-docx">Word</button></p>`).join('')}${s.prog ? '<small id="dl-t"></small>' : ''}</section>
     <div id="bar"></div><div class="cols ${yt ? 'hasv' : ''}"><div id="body"></div><div class="rail">${yt ? `<section class="video" aria-label="${t('video')}"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1" title="${t('video')}: ${esc(s.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><p><a href="${esc(s.listen)}" target="_blank" rel="noopener">${t('openYt')}</a></p></section>` : ''}<aside id="side"></aside></div></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
 
   const favBtn = () => { const on = store.get('favs', []).includes(id), b = $('#fav'); b.setAttribute('aria-pressed', on); b.title = on ? t('unfav') : t('fav'); b.setAttribute('aria-label', t('fav')); };
@@ -240,7 +240,41 @@ async function song(main, id, qs) {
   const link = () => { const p = new URLSearchParams(); if (st.tr) p.set('t', st.tr); if (st.capo) p.set('c', st.capo); return location.href.split('#')[0] + `#/c/${id}` + (p.size ? '?' + p : ''); };
   $$('[data-v]').forEach(b => b.onclick = () => { if (b.dataset.v !== id) location.replace('#/c/' + b.dataset.v + (lctx.param ? '?' + lctx.param : '')); });
   if (!text) return;
-  $('#print').onclick = () => { if (!st.blocks && !st.tr && !st.capo) { window.open(fChords || fLyrics || drive(s.chords) + 'view', '_blank', 'noopener'); return; } st.tab = 'chords'; draw(); print(); };
+  // Descargas e impresión: la hoja sale con el tono, la cejilla y la notación que haya en la página.
+  const changed = () => !!(s.prog && (st.tr || st.capo || prefs.notation !== 'solfa' || prefs.accidental !== 'auto'));
+  const realKey = () => s.key ? transpose(s.key, st.tr, prefs.accidental) : '';
+  const tag = () => [st.tr && display(realKey(), prefs.notation).replace('♯', '#').replace('♭', 'b'), st.capo && `${t('capo')} ${st.capo}`].filter(Boolean).map(x => ` - ${x}`).join('');
+  async function sheetFile(kind, ext) {
+    const chords = kind === 'chords', stat = chords ? fChords : fLyrics, name = s.title.replace(/[\\/:*?"<>|]/g, '') + (chords ? tag() : ` - ${t('lyrics')}`);
+    const local = store.get('sheet.' + id, null);
+    if (ext === 'pdf' && stat && !local && !(chords && changed())) { const r = await fetch(stat); if (r.ok) return [await r.blob(), name + '.pdf']; }
+    const m = await import('./hoja.js?v=12'), load = async f => { const r = await fetch(new URL('../' + f, import.meta.url)); if (!r.ok) throw new Error(f); return new Uint8Array(await r.arrayBuffer()); };
+    let cho;
+    if (!chords && fLyrics) cho = await readPdf(await (await fetch(fLyrics)).arrayBuffer());
+    else { const r = await getSheet(s, fChords || (!s.prog && fLyrics)); if (!r) throw new Error('sheet'); cho = r.text; }
+    cho = chords ? m.mapChords(cho, shape) : m.onlyLyrics(cho);
+    await m.setup(load);
+    const o = chords ? { notation: prefs.notation, key: realKey(), capo: st.capo } : {};
+    return ext === 'pdf' ? [new Blob([(await m.makePdf(s, cho, o)).bytes], { type: 'application/pdf' }), name + '.pdf'] : [await m.makeDocx(s, cho, o, load), name + '.docx'];
+  }
+  const busy = async (b, f) => { if (b.disabled) return; b.disabled = true; b.setAttribute('aria-busy', 'true'); try { await f(); } catch (e) { console.error(e); toast(t('dlFail')); } finally { b.disabled = false; b.removeAttribute('aria-busy'); } };
+  $$('[data-dl]').forEach(b => b.onclick = () => busy(b, async () => {
+    const [blob, name] = await sheetFile(...b.dataset.dl.split('-')), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }));
+  $('#print').onclick = e => {
+    // En móvil y tableta la hoja se abre en otra pestaña, que tiene su propio botón de imprimir.
+    const tab = matchMedia('(pointer: coarse)').matches ? window.open('', '_blank') : null;
+    busy(e.currentTarget, async () => {
+      try {
+        const url = URL.createObjectURL((await sheetFile(s.prog && st.tab !== 'lyrics' ? 'chords' : 'lyrics', 'pdf'))[0]);
+        if (tab) { tab.location = url; return; }
+        $('#pf')?.remove(); const f = document.createElement('iframe'); f.id = 'pf'; f.title = t('print'); f.src = url;
+        f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { window.open(url, '_blank'); } };
+        document.body.append(f);
+      } catch (x) { tab?.close(); throw x; }
+    });
+  };
   $('#slides').onclick = () => slides(st.blocks, s.title);
 
   // Los acordes que se muestran ya descuentan la cejilla: son las posturas que hay que hacer.
@@ -308,6 +342,7 @@ async function song(main, id, qs) {
     $$('[data-tab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === st.tab); b.onclick = () => { if (st.tab !== b.dataset.tab) { st.tab = b.dataset.tab; stopScroll(); draw(); } }; });
     $('#slides').hidden = !st.blocks;
     bar(); body(); side();
+    const d = $('#dl-t'); if (d) d.textContent = t('dlIn', [display(realKey(), prefs.notation), st.capo && `${t('capo').toLowerCase()} ${st.capo}`].filter(Boolean).join(', '));
   }
   function toggleScroll() {
     if (scrollTimer) return stopScroll();

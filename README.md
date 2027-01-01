@@ -48,10 +48,10 @@ El diseño sigue el Manual de la Marca de MarCha: azul oscuro `#312A4E`, lila `#
 
 ## Modelo de PDF
 
-`herramientas/adaptar-pdf.mjs` pasa las hojas al modelo con la marca MarCha (una página, dos como máximo, con los acordes en un lateral). Hace falta Node 22:
+`herramientas/adaptar-pdf.mjs` pasa las hojas al modelo con la marca MarCha (una página, dos como máximo, con los acordes en un lateral). El modelo está en `js/hoja.js` y es el mismo que usa la página para descargar en PDF o Word con el tono elegido. Hace falta Node 22:
 
 ```
-cd herramientas && npm install
+cd herramientas
 node adaptar-pdf.mjs --ids agora,alma-misionera --salida /tmp/ejemplos   # unas canciones, en otra carpeta
 node adaptar-pdf.mjs --prueba                                            # cuenta las páginas sin escribir nada
 node adaptar-pdf.mjs --todos                                             # rehace todos los PDF del repositorio
