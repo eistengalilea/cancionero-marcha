@@ -118,9 +118,6 @@ input[type=range]{accent-color:var(--chord)}
 .wd{white-space:nowrap}.wd .sg{white-space:pre}
 .nochords .sg b{display:none}
 .cm{color:var(--soft)}
-.imp{border:1px solid var(--line);border-radius:.6rem;padding:1.1rem 1.25rem;font-size:1.0625rem;margin-top:2rem}
-.imp h2{font-size:1.15rem;margin:0 0 .4rem}.imp p{margin:.3rem 0;max-width:62ch}
-.imp-b{display:flex;flex-wrap:wrap;gap:.6rem;padding-top:.5rem}
 .btn{display:inline-flex;align-items:center;min-height:2.75rem;border:1px solid var(--line);background:var(--bg);border-radius:.5rem;padding:.3rem 1rem;text-decoration:none;color:var(--ink);cursor:pointer}
 .btn:hover{background:var(--panel)}
 .btn.pri{background:var(--fill);border-color:var(--fill);color:var(--onfill);font-weight:600}.btn.pri:hover{opacity:.88}
@@ -186,7 +183,7 @@ input[type=range]{accent-color:var(--chord)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{
   :root,:root[data-theme]{--bg:#fff;--ink:#000;--soft:#444;--chord:#000;--panel:#fff;--line:#bbb}
-  .top,.foot,.bar,.tabs,.acts,.player,.imp,.saved,.lnav,#inst,.toast{display:none!important}
+  .top,.foot,.bar,.tabs,.acts,.player,.saved,.lnav,#inst,.toast{display:none!important}
   .cols{display:block}.s-head{margin:0 0 1rem}.blk.cho{padding:0 0 0 .8em;border-left:3px solid #000;border-radius:0}
   .dgs{grid-template-columns:repeat(8,1fr)}
 }
@@ -218,7 +215,6 @@ input[type=range]{accent-color:var(--chord)}
 
 /* ---------- Identidad MarCha ---------- */
 body{font-weight:400;font-size:1rem}
-h1 i,h2 i{display:block;font-weight:400;font-style:italic;color:var(--soft)}
 h2{font-weight:500;font-size:1.4rem;line-height:1.2}
 .page{font-weight:500;line-height:1.15}
 .mk{display:block;fill:var(--ink)}
@@ -229,7 +225,6 @@ b,.s-t,.song .s-m em{font-weight:600}
 .brand{gap:.9rem;font-weight:500;font-size:.8rem;line-height:1.25}
 .brand .mk{width:6.6rem;stroke:none;fill:var(--ink)}
 .brand span{border-left:1px solid var(--line);padding-left:.9rem}
-.brand i{display:block;font-weight:400}
 .top nav{margin-left:1rem;font-weight:500}
 .top nav a{border-bottom:0;border-radius:2rem;padding:.5rem .95rem}
 .top nav a:hover{background:var(--panel)}.top nav a[aria-current]{background:var(--fill);color:var(--onfill)}
@@ -264,9 +259,9 @@ b,.s-t,.song .s-m em{font-weight:600}
 .btn{font-weight:500;padding-inline:1.2rem}.ctl button,.ctl select{padding-inline:.75rem;font-weight:500}
 .sheet .s-head h1{font-weight:600}
 /* Roboto para los textos largos: letras y explicaciones */
-.lyr,.imp p,.note,.empty,.foot,.saved,.player p,#tn-msg{font-family:Roboto,system-ui,sans-serif}
+.lyr,.note,.empty,.foot,.saved,.player p,#tn-msg{font-family:Roboto,system-ui,sans-serif}
 .sg b{font-family:Montserrat,system-ui,sans-serif;font-size:.92em}
-.player iframe,.pdf,.imp,.now,.blk.cho{border-radius:1rem}
+.player iframe,.pdf,.now,.blk.cho{border-radius:1rem}
 .ctl button[aria-pressed=true]{background:var(--fill);color:var(--onfill);border-color:var(--fill)}
 .tools section{border-top:1px solid var(--lila)}
 .big{font-weight:600}.now .big{color:#fff}
@@ -288,6 +283,10 @@ b,.s-t,.song .s-m em{font-weight:600}
 @media(max-width:40rem){.way{grid-template-columns:1fr 1fr;row-gap:1.5rem}.way span{font-size:1rem;display:block}.way li{padding-right:.9rem}}
 @media(max-width:23rem){.brand span{display:none}.top nav{font-size:.85rem}.top nav a{padding:.5rem .6rem}.filters .seg{overflow:visible;display:grid;grid-template-columns:1fr 1fr}}
 .dls{display:flex;flex-wrap:wrap;gap:.5rem .6rem;align-items:center;margin:.9rem 0 1rem}.dls span{color:var(--soft);margin-right:.3rem}.dls .btn{min-height:2.5rem;font-size:.95rem}
-.imp summary{cursor:pointer;font-weight:500}.pdf{height:min(92dvh,72rem)}
+.pdf{height:min(92dvh,72rem)}
 @media print{.dls{display:none}}
 .player audio{width:100%;display:block}
+.langs{display:flex;gap:.1rem}.langs button{min-width:2.5rem;min-height:2.75rem;padding:0 .3rem;background:none;border:0;color:inherit;font:inherit;font-size:.9375rem;cursor:pointer;border-bottom:3px solid transparent}.langs [aria-pressed=true]{font-weight:700;border-color:currentColor}
+.moved h2,.orig h2{font-size:1.15rem;margin:0 0 .8rem}.moved:not(:empty){margin-bottom:2rem}.orig h2:empty{display:none}
+@media print{.langs,.orig{display:none}}
+@media(max-width:30rem){.tabs button{padding-inline:.55rem;font-size:.9375rem}}

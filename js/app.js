@@ -1,9 +1,9 @@
-import { t, other, toggleLang } from './i18n.js';
-import { mark } from './brand.js';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js';
-import { transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js';
-import { mountTools, stopTools } from './tools.js';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=7';
+import { mark } from './brand.js?v=7';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=7';
+import { transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=7';
+import { mountTools, stopTools } from './tools.js?v=7';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=7';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -30,16 +30,15 @@ const ICON = {
   theme:'<path d="M20.5 14.300A9 9 0 0 1 9.7 3.500a1 1 0 0 0-1.3-1.2 10.2 10.2 0 1 0 13.3 13.3 1 1 0 0 0-1.2-1.300z"/>',
   search:'<path fill-rule="evenodd" d="M10.5 2.500a8 8 0 1 0 4.7 14.500l4 4a1.5 1.5 0 0 0 2.1-2.100l-4-4A8 8 0 0 0 10.5 2.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/>',
 };
-const both = k => `${t(k)}${other(k) !== t(k) ? `<i>${other(k)}</i>` : ''}`;
 const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- Marco ---------- */
 function frame(route) {
   const nav = [['canciones', 'songs'], ['listas', 'lists'], ['herramientas', 'tools']];
-  $('#top').innerHTML = `<a class="skip" href="#main">${t('songs')}</a><a class="brand" href="#/" aria-label="MarCha, ${t('book')}">${mark('word')}<span>${t('book')}<i>${other('book')}</i></span></a>
+  $('#top').innerHTML = `<a class="skip" href="#main">${t('songs')}</a><a class="brand" href="#/" aria-label="MarCha, ${t('book')}">${mark('word')}<span>${t('book')}</span></a>
   <nav>${nav.map(([h, k]) => `<a href="#/${h}" ${route === h ? 'aria-current="page"' : ''}>${t(k)}</a>`).join('')}</nav>
-  <div class="top-end"><button class="txt" id="lang">${t('lang')}</button><button class="sq" id="theme" aria-label="${t('theme')}" title="${t('theme')}">${icon('theme')}</button></div>`;
-  $('#lang').onclick = () => { toggleLang(); render(); };
+  <div class="top-end"><div class="langs" role="group" aria-label="${t('lang')}">${Object.entries(LANGS).map(([l, [c, n]]) => `<button data-lang="${l}" lang="${l}" title="${n}" aria-label="${n}" aria-pressed="${l === getLang()}">${c}</button>`).join('')}</div><button class="sq" id="theme" aria-label="${t('theme')}" title="${t('theme')}">${icon('theme')}</button></div>`;
+  $$('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); render(); });
   $('#theme').onclick = () => {
     const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     r.dataset.theme = dark ? 'light' : 'dark'; localStorage.setItem('cm.theme', r.dataset.theme);
@@ -57,9 +56,9 @@ function home(main) {
   main.innerHTML = `<section class="hero"><div class="wrap"><div><h1>${t('lead')}</h1>
     <form class="search" role="search">${icon('search')}<input type="search" name="q" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"><button>${t('searchBtn')}</button></form></div>${mark('symbol')}</div></section>
     <div class="wrap">
-    ${recent.length ? `<section><h2>${both('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
-    <section><h2>${both('anthems')}</h2><ol class="way">${anthems.map(s => `<li>${mark('star')}<a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section>
-    <section><h2>${both('browse')}</h2><p class="tiles">${TAGS.map(k => `<a href="#/canciones?s=${k}"><small>${songs.filter(s => s.tags.includes(k)).length}</small><b>${t(k)}</b></a>`).join('')}</p>
+    ${recent.length ? `<section><h2>${t('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
+    <section><h2>${t('anthems')}</h2><ol class="way">${anthems.map(s => `<li>${mark('star')}<a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section>
+    <section><h2>${t('browse')}</h2><p class="tiles">${TAGS.map(k => `<a href="#/canciones?s=${k}"><small>${songs.filter(s => s.tags.includes(k)).length}</small><b>${t(k)}</b></a>`).join('')}</p>
     <p><a class="more" href="#/canciones">${t('all')} (${songs.length})</a></p></section></div>`;
   $('.search', main).onsubmit = e => { e.preventDefault(); location.hash = '#/canciones?q=' + encodeURIComponent(e.target.q.value.trim()); };
 }
@@ -67,7 +66,7 @@ function home(main) {
 /* ---------- Índice ---------- */
 function index(main, qs) {
   const st = { q: qs.get('q') || '', s: qs.get('s') || '', f: qs.get('f') || '' };
-  main.innerHTML = `<div class="wrap"><h1 class="page">${both('songs')}</h1>
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('songs')}</h1>
     <form class="search" role="search">${icon('search')}<input type="search" name="q" value="${esc(st.q)}" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"></form>
     <div class="filters"><div class="seg" role="group">${[['', 'fAll'], ['a', 'fChords'], ['m', 'fAudio'], ['f', 'fFav']].map(([v, k]) => `<button data-f="${v}">${t(k)}</button>`).join('')}</div>
     <p class="chips">${TAGS.map(k => `<button class="chip" data-s="${k}">${t(k)}</button>`).join('')}</p></div>
@@ -181,19 +180,18 @@ function lineHtml(parts, show) {
 
 /* ---------- Canción ---------- */
 const dl = id => `https://drive.google.com/uc?export=download&id=${id}`;
-const tabName = (k, full) => t(k === 'sheet' ? (full ? 'sheetPdf' : 'both') : k === 'chords' ? (full ? 'both' : 'chordsTone') : k);
 const drive = id => `https://drive.google.com/file/d/${id}/`;
 async function song(main, id, qs) {
   const s = byId.get(id);
   if (!s) { main.innerHTML = `<div class="wrap"><p class="empty">${t('notFound')} <a href="#/canciones">${t('songs')}</a></p></div>`; return; }
-  document.title = `${s.title} · Cancionero MarCha`;
+  document.title = `${s.title} · ${t('book')} MarCha`;
   store.set('recent', [id, ...store.get('recent', []).filter(x => x !== id)].slice(0, 12));
   let alive = true; leaveView = () => { alive = false; };
   main.innerHTML = `<div class="wrap"><p class="empty">${t('loading')}</p></div>`;
   const [fChords, fLyrics, fAudio] = await Promise.all(['chords', 'lyrics', 'audio'].map(k => localFile(s, k)));
   if (!alive) return;
   const full = !!(DRIVE_API_KEY || fChords), view = { sheet: fChords || (s.chords && drive(s.chords) + 'preview'), lyrics: fLyrics || (s.lyrics && drive(s.lyrics) + 'preview') };
-  const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: s.prog ? (qs.get('r') ? 'practice' : (full || store.get('sheet.' + id, null) || qs.has('t') || qs.has('c')) ? 'chords' : 'sheet') : 'audio', blocks: null, local: false, note: '' };
+  const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: s.prog ? (qs.get('r') ? 'practice' : 'chords') : 'audio', blocks: null, local: false, note: '' };
   const lctx = listContext(qs, id);
 
   main.innerHTML = `<article class="wrap sheet">
@@ -201,7 +199,7 @@ async function song(main, id, qs) {
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
     ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : ''}
-    ${s.prog ? `<div class="seg tabs" role="group">${(full ? ['chords', 'practice', 'sheet', 'lyrics'] : ['sheet', 'chords', 'practice', 'lyrics']).filter(k => k !== 'lyrics' || s.lyrics).map(k => `<button data-tab="${k}">${tabName(k, full)}</button>`).join('')}</div>
+    ${s.prog ? `<div class="seg tabs" role="group">${['chords', 'practice', 'lyrics'].filter(k => k !== 'lyrics' || s.lyrics).map(k => `<button data-tab="${k}">${t(k === 'chords' ? 'both' : k)}</button>`).join('')}</div>
     <p class="dls"><span>${t('dlPdf')}</span><a class="btn" ${fChords ? `href="${fChords}" download` : `href="${dl(s.chords)}"`} target="_blank" rel="noopener">${t('dlChords')}</a>${s.lyrics ? `<a class="btn" ${fLyrics ? `href="${fLyrics}" download` : `href="${dl(s.lyrics)}"`} target="_blank" rel="noopener">${t('lyrics')}</a>` : ''}</p>
     <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
 
@@ -212,7 +210,7 @@ async function song(main, id, qs) {
   $('#share').onclick = () => share(link(), s.title);
   const link = () => { const p = new URLSearchParams(); if (st.tr) p.set('t', st.tr); if (st.capo) p.set('c', st.capo); return location.href.split('#')[0] + `#/c/${id}` + (p.size ? '?' + p : ''); };
   if (!s.prog) return;
-  $('#print').onclick = () => { if (st.tab === 'sheet' && !st.blocks) { window.open(fChords || drive(s.chords) + 'view', '_blank', 'noopener'); return; } st.tab = 'chords'; draw(); print(); };
+  $('#print').onclick = () => { if (!st.blocks && !st.tr && !st.capo) { window.open(fChords || drive(s.chords) + 'view', '_blank', 'noopener'); return; } st.tab = 'chords'; draw(); print(); };
   $('#slides').onclick = () => slides(st.blocks, s.title);
 
   // Los acordes que se muestran ya descuentan la cejilla: son las posturas que hay que hacer.
@@ -250,27 +248,20 @@ async function song(main, id, qs) {
         share: r => share(link() + (link().includes('?') ? '&' : '?') + 'r=' + r, s.title) });
       return;
     }
-    if (st.tab !== 'chords') {
-      const local = st.tab === 'sheet' ? fChords : fLyrics;
-      b.innerHTML = `<iframe class="pdf" src="${view[st.tab]}" title="${t(st.tab)}: ${esc(s.title)}"></iframe><p><a href="${local || view[st.tab].replace(/preview$/, 'view')}" target="_blank" rel="noopener">${local ? t('openPdf') : t('openDrive')}</a></p>`;
-      return;
-    }
+    const pdf = (k, file) => `<iframe class="pdf" src="${view[k]}" title="${esc(s.title)}"></iframe><p><a href="${file || view[k].replace(/preview$/, 'view')}" target="_blank" rel="noopener">${t(file ? 'openPdf' : 'openDrive')}</a></p>`;
+    if (st.tab === 'lyrics') { b.innerHTML = pdf('lyrics', fLyrics); return; }
     if (st.blocks) {
       b.innerHTML = `<div class="lyr ${prefs.hide ? 'nochords' : ''}">` + st.blocks.map(k => `<div class="blk ${k.chorus ? 'cho' : ''}">${k.lines.map(l => l.comment ? `<p class="cm">${esc(l.comment)}</p>` : `<p class="${l.parts.some(p => p.chord) ? 'has' : ''}">${lineHtml(l.parts, show)}</p>`).join('')}</div>`).join('') + '</div>' + (st.local ? `<p class="saved">${t('imported')}. <button class="txt" id="rm">${t('remove')}</button></p>` : '');
       const r = $('#rm'); if (r) r.onclick = () => { localStorage.removeItem('cm.sheet.' + id); st.blocks = null; st.local = false; draw(); };
       return;
     }
-    const count = {};
-    b.innerHTML = `${st.note ? `<p class="note">${esc(st.note)}</p>` : ''}<div class="prog">` + s.prog.map(k => `<section class="blk ${k.t === 'refrao' ? 'cho' : ''}"><h2>${t(k.t)}${k.t === 'estrofe' && (count.e = (count.e || 0) + 1) ? ' ' + count.e : ''}</h2>${k.l.map(l => `<p>${l.split(' ').map(x => { const m = /^(\(?)(.*?)(\)?)$/.exec(x); return isChord(m[2]) ? `<b>${esc(m[1] + show(m[2]) + m[3])}</b>` : `<i>${esc(x)}</i>`; }).join(' ')}</p>`).join('')}</section>`).join('') + `</div>
-      ${full ? '' : `<details class="imp"><summary>${t('importTitle')}</summary><p>${t('importText')}</p><p class="imp-b"><a class="btn" href="https://drive.google.com/uc?export=download&id=${s.chords}" target="_blank" rel="noopener">${t('download')}</a><label class="btn pri">${t('open')}<input type="file" accept="application/pdf,.pdf,.cho,.pro,.chordpro,.txt"></label></p></details>`}`;
-    if ($('.imp input')) $('.imp input').onchange = async e => {
-      const f = e.target.files[0]; if (!f) return;
-      try {
-        const text = /pdf$/i.test(f.name) || f.type === 'application/pdf' ? await readPdf(await f.arrayBuffer()) : await f.text();
-        if (text.trim().length < 20) throw 0;
-        store.set('sheet.' + id, text); st.blocks = parseChordPro(text); st.local = true; draw();
-      } catch { toast(t('badPdf')); e.target.value = ''; }
-    };
+    // Sin el texto de la letra: la hoja original, y encima los acordes ya cambiados si se mueve el tono o la cejilla.
+    const count = {}, moved = st.tr || st.capo;
+    const prog = () => `<div class="prog">` + s.prog.map(k => `<section class="blk ${k.t === 'refrao' ? 'cho' : ''}"><h2>${t(k.t)}${k.t === 'estrofe' && (count.e = (count.e || 0) + 1) ? ' ' + count.e : ''}</h2>${k.l.map(l => `<p>${l.split(' ').map(x => { const m = /^(\(?)(.*?)(\)?)$/.exec(x); return isChord(m[2]) ? `<b>${esc(m[1] + show(m[2]) + m[3])}</b>` : `<i>${esc(x)}</i>`; }).join(' ')}</p>`).join('')}</section>`).join('') + '</div>';
+    // La hoja se conserva entre cambios de tono para no volver a cargarla.
+    if (!$('.orig', b)) b.innerHTML = `<div class="moved"></div><div class="orig"><h2></h2>${pdf('sheet', fChords)}</div>`;
+    $('.moved', b).innerHTML = (st.note ? `<p class="note">${esc(st.note)}</p>` : '') + (moved ? `<h2>${t('nowIn')}</h2>${prog()}` : '');
+    $('.orig h2', b).textContent = moved ? t('origSheet') : ''; $('.orig', b).hidden = st.note === t('loading');
   }
 
   function side() {
@@ -352,7 +343,7 @@ function addToList(id, tr) {
 }
 function listsView(main) {
   const l = lists();
-  main.innerHTML = `<div class="wrap"><h1 class="page">${both('lists')}</h1>${l.length ? `<ul class="songs">${l.map(x => `<li><a class="song" href="#/lista/${x.id}"><span class="s-t">${esc(x.name)}</span><span class="s-a">${t('count', x.items.length)}</span></a></li>`).join('')}</ul>` : `<p class="empty">${t('emptyLists')}</p>`}
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('lists')}</h1>${l.length ? `<ul class="songs">${l.map(x => `<li><a class="song" href="#/lista/${x.id}"><span class="s-t">${esc(x.name)}</span><span class="s-a">${t('count', x.items.length)}</span></a></li>`).join('')}</ul>` : `<p class="empty">${t('emptyLists')}</p>`}
     <form class="inline"><label for="ln">${t('newList')}</label><input id="ln" name="n" maxlength="80" placeholder="${t('listName')}" required><button class="btn pri">${t('create')}</button></form></div>`;
   $('form', main).onsubmit = e => { e.preventDefault(); const n = { id: Date.now().toString(36), name: e.target.n.value.trim() || t('newList'), items: [] }; saveLists([...lists(), n]); location.hash = '#/lista/' + n.id; };
 }
@@ -378,7 +369,7 @@ function listView(main, id, qs) {
 function tools(main) {
   const R = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], Q = ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2'];
   const dc = { r: 'C', q: '' };
-  main.innerHTML = `<div class="wrap"><h1 class="page">${both('tools')}</h1><div class="tools">
+  main.innerHTML = `<div class="wrap"><h1 class="page">${t('tools')}</h1><div class="tools">
     <section><h2>${t('tuner')}</h2><div id="tn-dial" class="dial"><i></i></div><p class="big" id="tn-note">–</p><p id="tn-msg" role="status">${t('tunerHelp')}</p><button class="btn pri" id="tn-btn">${t('start')}</button></section>
     <section><h2>${t('metro')}</h2><p class="big"><output id="mt-out">90</output></p><p>${t('bpm')}</p><input id="mt-bpm" type="range" min="40" max="208" value="90" aria-label="${t('bpm')}"><p id="mt-dots" class="dots"></p><p><label>${t('beats')} <select id="mt-beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label></p><button class="btn pri" id="mt-btn">${t('start')}</button></section>
     <section class="dict"><h2>${t('dict')}</h2><p class="pick" id="d-r" role="group" aria-label="${t('root')}"></p><p class="pick" id="d-q" role="group" aria-label="${t('type')}"></p><p class="big" id="d-n"></p><ul class="dgs" id="d-o"></ul></section></div></div>`;

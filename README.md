@@ -1,6 +1,6 @@
 # Cancionero MarCha
 
-Cancionero web de Marcha Compostela: 101 canciones del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/), en español y portugués. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
+Cancionero web de Marcha Compostela: 101 canciones del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/), en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
 
 ## Qué hace
 
