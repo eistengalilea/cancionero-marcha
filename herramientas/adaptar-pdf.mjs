@@ -30,7 +30,7 @@ function fingering(c) {
 
 /* ---------- Modelo ---------- */
 const hex = h => rgb(...[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
-const AZUL = hex('#312A4E'), LILA = hex('#87689B'), GRIS = hex('#F0EFED'), TINTA = hex('#222222'), BLANCO = rgb(1, 1, 1);
+const AZUL = hex('#312A4E'), LILA = hex('#87689B'), VERDE = hex('#869830'), AMARILLO = hex('#D5A53C'), GRIS = hex('#F0EFED'), TINTA = hex('#222222'), BLANCO = rgb(1, 1, 1);
 const W = 595.28, H = 841.89, LAT = 128, ML = 42, GAP = 24, MB = 46, TOP = H - 138;
 const art = Object.fromEntries(['word', 'logo', 'star'].map(k => { const m = mark(k); return [k, { box: /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(m).slice(1).map(Number), d: / d="([^"]+)"/.exec(m)[1] }]; }));
 const TXT = { es: ['Cancionero', 'Acordes', 'Tono'], pt: ['Cancioneiro', 'Acordes', 'Tom'] };
@@ -73,7 +73,7 @@ function rows(blocks, F, size, max) {
     for (let m = max - 12; m > max / 2 && ws.some(w => place(w, font, F, size).w > max + 4); m -= 12) ws = wrap(l.parts, font, size, m); if (ws.length > 1) broken++;
     ws.forEach((w, j) => {
       const p = place(w, font, F, size); over = Math.max(over, p.w - max); const has = p.out.some(o => o.chord), only = has && !w.some(s => /[\p{L}\d]/u.test(s.x));
-      out.push({ gap: j ? 0 : gap, h: size * (has && !only ? 2.28 : 1.33), items: p.out, font, only, block: k });
+      out.push({ gap: j ? 0 : gap, h: size * (has && !only ? 2.28 : 1.33), items: p.out, font, only, block: k, cho: b.chorus });
     });
   }));
   return { out, over, broken: n ? broken / n : 0 };
@@ -120,7 +120,7 @@ function diagram(pg, F, c, x, y, w) {
     const cx = x0 + i * gx;
     if (n < 0) { ln(cx - 1.7, y0 + 3, cx + 1.7, y0 + 6.4); ln(cx - 1.7, y0 + 6.4, cx + 1.7, y0 + 3); }
     else if (!n) pg.drawCircle({ x: cx, y: y0 + 4.7, size: 1.7, borderColor: AZUL, borderWidth: .6 });
-    else pg.drawCircle({ x: cx, y: y0 - (n - base + .5) * gy, size: 2.7, color: LILA });
+    else pg.drawCircle({ x: cx, y: y0 - (n - base + .5) * gy, size: 2.9, color: AMARILLO, borderColor: AZUL, borderWidth: .7 });
   });
 }
 export async function make(s, cho) {
@@ -134,10 +134,18 @@ export async function make(s, cho) {
   for (let p = 0; p < L.pages; p++) {
     const pg = doc.addPage([W, H]), xr = W - LAT;
     if (all) pg.drawRectangle({ x: xr, y: 0, width: LAT, height: H, color: GRIS });
-    draw(pg, 'word', ML, H - 34, 62, AZUL);
-    const hs = 7.5, hw = F.chord.widthOfTextAtSize(t[0], hs); draw(pg, 'star', W - 36, H - 32, 14, AZUL); pg.drawText(t[0], { x: W - 42 - hw, y: H - 42, size: hs, font: F.chord, color: AZUL });
+    // Franja de color arriba: verde sobre la letra y amarilla sobre los acordes.
+    pg.drawRectangle({ x: 0, y: H - 9, width: W - (all ? LAT : 86), height: 9, color: VERDE });
+    pg.drawRectangle({ x: W - (all ? LAT : 86), y: H - 9, width: all ? LAT : 86, height: 9, color: AMARILLO });
+    draw(pg, 'word', ML, H - 38, 62, AZUL);
+    const hs = 7.5, hw = F.chord.widthOfTextAtSize(t[0], hs); draw(pg, 'star', W - 36, H - 36, 14, AZUL); pg.drawText(t[0], { x: W - 42 - hw, y: H - 46, size: hs, font: F.chord, color: AZUL });
     pg.drawText(s.title, { x: ML, y: H - 92, size: p ? first * .7 : first, font: F.title, color: AZUL });
     if (!p) { const sub = [s.artist, s.year].filter(Boolean).join(' · '); if (sub) pg.drawText(sub, { x: ML, y: H - 109, size: 10, font: F.text, color: LILA }); }
+    // El estribillo lleva una barra verde a la izquierda.
+    for (let c = 0; c < L.cols; c++) {
+      const bars = {}; for (const r of L.C[p * L.cols + c] || []) if (r.cho) { const b = bars[r.block] ??= { a: r.y, z: 0 }; b.z = r.y + r.h; }
+      for (const b of Object.values(bars)) pg.drawRectangle({ x: ML + c * (L.half + GAP) - 11, y: TOP - b.z, width: 3.5, height: b.z - b.a, color: VERDE });
+    }
     for (let c = 0; c < L.cols; c++) for (const r of L.C[p * L.cols + c] || []) {
       const x = ML + c * (L.half + GAP), y = TOP - r.y - r.h + L.size * .3;
       for (const i of r.items) {
@@ -149,8 +157,12 @@ export async function make(s, cho) {
       const px = xr + 16, cw = 42, step = 54; let y = H - 84;
       pg.drawText(t[1], { x: px, y, size: 12, font: F.title, color: AZUL });
       const key = guessKey(blocks.flatMap(b => b.lines.flatMap(l => (l.parts || []).map(q => q.chord).filter(Boolean))));
-      if (key) pg.drawText(`${t[2]}: ${name(key)}`, { x: px, y: y - 14, size: 9, font: F.text, color: LILA });
-      y -= 30; const fit = Math.min(66, (y - 118) / Math.ceil(used.length / 2));
+      if (key) {
+        const k = `${t[2]}: ${name(key)}`, kw = F.chord.widthOfTextAtSize(k, 9) + 16, h = 17, q = h / 2;
+        pg.drawSvgPath(`M ${q} 0 H ${kw - q} A ${q} ${q} 0 0 1 ${kw - q} ${h} H ${q} A ${q} ${q} 0 0 1 ${q} 0 Z`, { x: px, y: y - 8, color: AMARILLO, borderWidth: 0 });
+        pg.drawText(k, { x: px + 8, y: y - 19.8, size: 9, font: F.chord, color: AZUL });
+      }
+      y -= 42; const fit = Math.min(66, (y - 118) / Math.ceil(used.length / 2));
       used.forEach((c, i) => diagram(pg, F, c, px + (i % 2) * step, y - Math.floor(i / 2) * fit, cw));
       draw(pg, 'logo', xr + (LAT - 44) / 2, 78, 44, AZUL);
     } else draw(pg, 'logo', W - 26 - 44, 78, 44, AZUL);
