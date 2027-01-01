@@ -1,6 +1,6 @@
 # Cancionero MarCha
 
-Cancionero web de Marcha Compostela: 659 letras de 642 canciones, a partir del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/) y de los cancioneros «Com Paixão», «GVX DAVIDA» y el cancionero comentado de la Pascua Joven. La página está en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
+Cancionero web de Marcha Compostela: 642 canciones (616 letras, 571 con acordes), a partir del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/) y de los cancioneros «Com Paixão», «GVX DAVIDA» y el cancionero comentado de la Pascua Joven. La página está en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
 
 ## Qué hace
 
