@@ -114,9 +114,9 @@ input[type=range]{accent-color:var(--chord)}
 .lyr p{margin:0;line-height:1.35}
 .lyr p.has{margin-top:.15em}
 .sg{display:inline-flex;flex-direction:column;justify-content:end;vertical-align:bottom;white-space:pre-wrap}
-.sg b{color:var(--chord);line-height:1.2;padding-right:.35em}
+.sg b{color:var(--chord);line-height:1.2;width:0;white-space:nowrap}
 .wd{white-space:nowrap}.wd .sg{white-space:pre}
-.nochords .sg b{display:none}
+.nochords .sg b{display:none}.nochords .sg{padding-right:0!important}
 .cm{color:var(--soft)}
 .btn{display:inline-flex;align-items:center;min-height:2.75rem;border:1px solid var(--line);background:var(--bg);border-radius:.5rem;padding:.3rem 1rem;text-decoration:none;color:var(--ink);cursor:pointer}
 .btn:hover{background:var(--panel)}

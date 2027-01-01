@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=7';
-import { mark } from './brand.js?v=7';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=7';
-import { transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=7';
-import { mountTools, stopTools } from './tools.js?v=7';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=7';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=8';
+import { mark } from './brand.js?v=8';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=8';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=8';
+import { mountTools, stopTools } from './tools.js?v=8';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=8';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -78,7 +78,7 @@ function index(main, qs) {
     const words = st.q.trim().split(/\s+/).filter(Boolean);
     // «G Am D» busca canciones con esos acordes; el resto busca por texto.
     const byChord = words.length > 1 && words.every(isChord);
-    const hit = songs.filter(s => (!st.s || s.tags.includes(st.s)) && (st.f !== 'a' || s.chords) && (st.f !== 'm' || s.audio) && (st.f !== 'f' || favs.includes(s.id))
+    const hit = songs.filter(s => (!st.s || s.tags.includes(st.s)) && (st.f !== 'a' || s.prog) && (st.f !== 'm' || s.audio) && (st.f !== 'f' || favs.includes(s.id))
       && (byChord ? words.every(w => s.used.includes(w)) : words.every(w => s.find.includes(fold(w)))));
     $('.count', main).textContent = t('count', hit.length);
     const g = new Map();
@@ -123,13 +123,12 @@ async function readPdf(data) {
   pdf.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdf.worker.min.mjs', import.meta.url).href;
   const doc = await pdf.getDocument({ data }).promise, pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const c = await (await doc.getPage(i)).getTextContent();
-    pages.push(c.items.filter(x => x.str?.trim()).map(x => [x.str, x.transform[4], x.transform[5], x.width, x.height]));
+    pages.push(await pageItems(await doc.getPage(i), pdf.OPS));
   }
   return pdfToChordPro(pages);
 }
 /* ---------- Archivos del repositorio ---------- */
-// Si el archivo está en pdf/acordes, pdf/letras o audios (con su nombre original) se usa ese;
+// «repo» en los datos dice qué archivos ya están en el repositorio. Para el resto, si el archivo está en pdf/acordes, pdf/letras o audios (con su nombre original) se usa ese;
 // si no, se abre el del Drive de MarCha.
 const DIRS = { chords: 'pdf/acordes/', lyrics: 'pdf/letras/', audio: 'audios/' };
 const found = new Map();
@@ -139,6 +138,7 @@ async function probe(url) {
 function localFile(s, kind) {
   const key = kind + s.id;
   if (!s.files?.[kind]) return null;
+  if (s.repo?.includes(kind)) return DIRS[kind] + encodeURIComponent(s.files[kind]);
   if (!found.has(key)) found.set(key, (async () => {
     const name = s.files[kind].replace(/\.wma$/, '.mp3');
     // macOS guarda los acentos descompuestos: se prueban las dos formas.
@@ -166,13 +166,15 @@ function lineHtml(parts, show) {
   const segs = [];
   for (const p of parts) {
     const w = p.text.match(/\s*\S+\s*/g) || [p.text];
-    w.forEach((x, i) => segs.push({ c: i ? null : p.chord, x }));
+    // El acorde flota sobre el texto; solo se abre hueco si no cabe antes del siguiente acorde.
+    const gap = p.chord && p !== parts.at(-1) ? show(p.chord).length * .62 + .6 - p.text.length * .5 : 0;
+    w.forEach((x, i) => segs.push({ c: i ? null : p.chord, x, gap: i === w.length - 1 && gap > 0 ? gap.toFixed(2) : 0 }));
   }
   let html = '', glue = false;
   segs.forEach((s, i) => {
     const next = segs[i + 1], joined = next && s.x && !/\s$/.test(s.x) && !/^\s/.test(next.x) && next.x;
     if (joined && !glue) { html += '<span class="wd">'; glue = true; }
-    html += `<span class="sg">${s.c ? `<b>${esc(show(s.c))}</b>` : ''}<span>${esc(s.x) || '&nbsp;'}</span></span>`;
+    html += `<span class="sg"${s.gap ? ` style="padding-right:${s.gap}em"` : ''}>${s.c ? `<b>${esc(show(s.c))}</b>` : ''}<span>${esc(s.x) || '&nbsp;'}</span></span>`;
     if (!joined && glue) { html += '</span>'; glue = false; }
   });
   return html;
@@ -198,9 +200,9 @@ async function song(main, id, qs) {
     ${lctx.html}
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
-    ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : ''}
-    ${s.prog ? `<div class="seg tabs" role="group">${['chords', 'practice', 'lyrics'].filter(k => k !== 'lyrics' || s.lyrics).map(k => `<button data-tab="${k}">${t(k === 'chords' ? 'both' : k)}</button>`).join('')}</div>
-    <p class="dls"><span>${t('dlPdf')}</span><a class="btn" ${fChords ? `href="${fChords}" download` : `href="${dl(s.chords)}"`} target="_blank" rel="noopener">${t('dlChords')}</a>${s.lyrics ? `<a class="btn" ${fLyrics ? `href="${fLyrics}" download` : `href="${dl(s.lyrics)}"`} target="_blank" rel="noopener">${t('lyrics')}</a>` : ''}</p>
+    ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : s.listen ? `<p class="dls"><a class="btn pri" href="${esc(s.listen)}" target="_blank" rel="noopener">${t('listen')}</a></p>` : ''}
+    ${s.prog ? `<div class="seg tabs" role="group">${['chords', 'practice', 'lyrics'].filter(k => k !== 'lyrics' || view.lyrics).map(k => `<button data-tab="${k}">${t(k === 'chords' ? 'both' : k)}</button>`).join('')}</div>
+    <p class="dls"><span>${t('dlPdf')}</span><a class="btn" ${fChords ? `href="${fChords}" download` : `href="${dl(s.chords)}"`} target="_blank" rel="noopener">${t('dlChords')}</a>${view.lyrics ? `<a class="btn" ${fLyrics ? `href="${fLyrics}" download` : `href="${dl(s.lyrics)}"`} target="_blank" rel="noopener">${t('lyrics')}</a>` : ''}</p>
     <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
 
   const favBtn = () => { const on = store.get('favs', []).includes(id), b = $('#fav'); b.setAttribute('aria-pressed', on); b.title = on ? t('unfav') : t('fav'); b.setAttribute('aria-label', t('fav')); };

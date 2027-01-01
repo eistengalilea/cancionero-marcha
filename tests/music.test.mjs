@@ -43,7 +43,8 @@ test('afinador: reconoce las seis cuerdas', () => {
 test('catálogo: ids únicos y acordes reconocibles', () => {
   const s = JSON.parse(fs.readFileSync(new URL('../data/canciones.json', import.meta.url)));
   assert.equal(new Set(s.map(x => x.id)).size, s.length);
-  for (const x of s) { assert.ok(x.chords || x.lyrics || x.audio); for (const k of x.prog || []) for (const l of k.l) for (const w of l.split(' ')) assert.ok(isChord(w.replace(/[()]/g, '')) || /^\(?(\d+x|x\d+)\)?$|^\|$/.test(w), `${x.id}: ${w}`); }
+  for (const x of s) { assert.ok(x.chords || x.lyrics || x.audio || x.repo);
+    for (const k of x.repo || []) assert.ok(fs.existsSync(new URL(`../pdf/${k === 'chords' ? 'acordes' : 'letras'}/${x.files[k]}`, import.meta.url)), x.files[k]); for (const k of x.prog || []) for (const l of k.l) for (const w of l.split(' ')) assert.ok(isChord(w.replace(/[()]/g, '')) || /^\(?(\d+x|x\d+)\)?$|^\|$/.test(w), `${x.id}: ${w}`); }
 });
 test('repeticiones y cejilla fácil', () => {
   assert.equal(expand([{ t: 'intro', l: ['D G (2x) A', 'E (x2)'] }]).map(x => x.c).join(' '), 'D G D G A E E');
@@ -61,4 +62,14 @@ test('PDF: acordes mezclados con la letra, sin confundir palabras portuguesas', 
   assert.equal(one('E A vida'), 'E A vida');
   assert.equal(one('D A palavra viva G'), '[D] [A]palavra viva [G]');
   assert.equal(one('Am7 D7 murmurar'), '[Am7] [D7]murmurar');
+});
+
+test('hojas a dos columnas: cada columna se lee entera y «EM» no es un acorde', () => {
+  const it = (t, x, y) => [t, x, y, t.length * 5, 11];
+  const page = [];
+  ['uma linha', 'outra linha', 'mais linha'].forEach((t, i) => { page.push(it('G', 50, 712 - i * 24), it(t, 50, 700 - i * 24)); });
+  ['direita um', 'direita dois', 'direita tres'].forEach((t, i) => { page.push(it('D', 310, 712 - i * 24), it(t, 310, 700 - i * 24)); });
+  const out = pdfToChordPro([page]);
+  assert.match(out, /\[G\]uma linha\n\[G\]outra linha\n\[G\]mais linha\n\n\[D\]direita um\n/);
+  assert.doesNotMatch(pdfToChordPro([[it('G', 50, 712), it('VENTOS EM CADA', 50, 700)]]), /\[EM\]/);
 });

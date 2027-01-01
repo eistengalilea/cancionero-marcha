@@ -68,14 +68,14 @@ export function chordsIn(blocks) {
 }
 
 /* ---------- PDF: trozos de texto con posición -> líneas -> ChordPro ---------- */
-const DECOR = /^(?:\(?\+\d\)?|\(?\d+\s*[xX]\)?|\(?[xX]\s*\d+\)?|\(?bis\)?|[-–—|\/().,:]+|intro:?|instrumental:?|final:?|solo:?|ponte:?|interl[úu]dio:?)$/i;
+const DECOR = /^(?:\(?\+\d\)?|\(?\d+\s*[xX]\)?|\(?[xX]\s*\d+\)?|\(?bis\)?|[-–—|\/().,:…´`]+|intro:?|instrumental:?|final:?|solo:?|ponte:?|interl[úu]dio:?)$/i;
 const strip = t => t.replace(/^[([]+(?=[A-G])/, '').replace(/[)\],.;:]+$/, m => (m.includes(')') && t.includes('(') && isChord(t) ? m : ''));
 
 // Anchura aproximada de cada letra: pdf.js solo da la del trozo entero y, sin esto, en líneas
 // largas los acordes se irían a la sílaba de al lado.
 const charWidth = c => /[ilj.,;:'!|’íìI]/.test(c) ? .24 : /[\s()\[\]\-ftr]/.test(c) ? .31 : /[mwMW]/.test(c) ? .83 : /\p{Lu}/u.test(c) ? .62 : .51;
 
-/** items: [texto, x, y, ancho, alto, fuente] tal como los entrega pdf.js */
+/** items: [texto, x, y, ancho, alto, anchos de cada letra] a partir de pdf.js; sin anchos, se estiman */
 export function linesFrom(items) {
   const rows = [];
   for (const it of [...items].sort((a, b) => b[2] - a[2])) {
@@ -87,45 +87,89 @@ export function linesFrom(items) {
     let text = '';
     const xs = [];
     let end = null;
-    for (const [s, x, , w] of r.items) {
-      const cs = [...s].map(charWidth), unit = w / (cs.reduce((a, b) => a + b, 0) || 1);
+    for (const [s, x, , w, , real] of r.items) {
+      const cs = real?.length === s.length ? real : [...s].map(charWidth), unit = w / (cs.reduce((a, b) => a + b, 0) || 1);
       let cx = x;
       if (end !== null && x - end > 1.5 && !text.endsWith(' ')) { text += ' '; xs.push(end); }
       for (let i = 0; i < s.length; i++) { text += s[i]; xs.push(cx); cx += (cs[i] ?? 0) * unit; }
       end = x + w;
     }
-    const tokens = [...text.matchAll(/\S+/g)].map(m => ({ t: m[0], x: xs[m.index] }));
+    const tokens = [...text.matchAll(/\S+/g)].map(m => ({ t: m[0], x: xs[m.index] }))
+      .reduce((a, k) => { if (k.t === '7' && a.length && /^[A-G][#b]?m?$/.test(a.at(-1).t)) a.at(-1).t += '7'; else a.push(k); return a; }, []); // «D 7» es D7
     const chords = tokens.map(k => ({ t: strip(k.t), x: k.x })).filter(k => isChord(k.t));
     const rest = tokens.filter(k => !isChord(strip(k.t)) && !DECOR.test(k.t));
-    return { y: r.y, h: Math.max(...r.items.map(i => i[4])), text: text.trimEnd(), xs, tokens, chords, isChords: chords.length > 0 && rest.length === 0 };
+    return { y: r.y, items: r.items, h: Math.max(...r.items.map(i => i[4])), text: text.trimEnd().replace(/\[/g, '(').replace(/\]/g, ')'), xs, tokens, chords, isChords: chords.length > 0 && rest.length === 0 };
+  });
+}
+
+/** Texto de una página de pdf.js con el ancho real de cada letra, tomado de la fuente del propio PDF. */
+export async function pageItems(page, OPS) {
+  const [text, ops] = [await page.getTextContent(), await page.getOperatorList()], fonts = {};
+  let font = '';
+  ops.fnArray.forEach((fn, i) => {
+    const a = ops.argsArray[i];
+    if (fn === OPS.setFont) font = a[0];
+    else if (fn === OPS.showText) for (const g of a[0]) if (g?.unicode) (fonts[font] ??= {})[g.unicode.normalize('NFC')] = g.width;
+  });
+  // Las hojas hechas para esta página escriben el estribillo con la fuente «MarChaRefrao».
+  const made = id => { try { const n = page.commonObjs.get(id).name; return /MarChaRefrao/.test(n) ? 2 : /MarCha(Letra|Acorde|Titulo)/.test(n) ? 1 : 0; } catch { return 0; } };
+  return text.items.filter(x => x.str?.trim()).map(x => {
+    const f = fonts[x.fontName] || {}, w = [...x.str].map(c => f[c.normalize('NFC')]);
+    return [x.str, x.transform[4], x.transform[5], x.width, x.height, w.every(n => n >= 0) ? w : null, made(x.fontName)];
   });
 }
 
 // Acordes escritos dentro de la propia línea de letra. «A», «E» y «Em» también son palabras en
 // portugués: solo cuentan como acorde si van pegados a otro acorde seguro.
 function inlineChords(text) {
-  const k = text.split(/(\s+)/), ch = k.map(w => (w[0] !== '[' && isChord(strip(w)) ? strip(w) : ''));
+  const k = text.split(/(\s+)/), 
+    // «EM» en mayúsculas es la preposición, y en «Parte C» la letra es el nombre de la sección.
+    ch = k.map((w, i) => (w[0] !== '[' && isChord(strip(w)) && !/^[A-G]M$/.test(strip(w)) && !/^parte$/i.test(k[i - 2] ?? '') ? strip(w) : ''));
   const sure = c => c && !['A', 'E', 'Em'].includes(c), on = ch.map(sure);
+  // Ninguna frase termina en «Em», «A» o «E»: al final de la línea es un acorde.
+  const last = k.findLastIndex(w => w.trim());
+  if (last > 1 && ch[last] && !isShout(k.slice(0, last).join(''))) on[last] = true;
   for (let pass = 0; pass < 3; pass++) ch.forEach((c, i) => { if (c && !on[i] && (on[i - 2] || on[i + 2])) on[i] = true; });
   // El acorde se coloca sobre la palabra que le sigue, sin dejar hueco.
   return k.map((w, i) => on[i] ? `[${ch[i]}]` : /^\s+$/.test(w) && on[i - 1] && k[i + 1] && !on[i + 1] ? '' : w).join('');
 }
+/** Separa las hojas a dos columnas: devuelve primero la izquierda entera y después la derecha. */
+export function columns(items) {
+  const rows = linesFrom(items), starts = [], left = Math.min(...items.map(i => i[1]));
+  for (const r of rows) r.items.forEach((it, i) => {
+    const prev = r.items[i - 1], words = it[0].split(/\s+/).filter(w => /\p{L}{2}/u.test(w) && !isChord(strip(w)));
+    if (words.length && (!prev || it[1] - prev[1] - prev[3] > 8)) starts.push(it);
+  });
+  const near = x => starts.filter(s => Math.abs(s[1] - x) < 2.5);
+  const right = starts.filter(s => s[1] > left + 110).map(s => near(s[1])).sort((a, b) => b.length - a.length)[0] || [];
+  if (right.length < 3) return [items];
+  const x = Math.min(...right.map(s => s[1])) - 3, top = Math.max(...right.map(s => s[2])) + 16;
+  let low = Math.min(...right.map(s => s[2])) - 5;
+  // La columna sigue hacia abajo mientras ninguna línea de la izquierda la cruce.
+  for (const r of rows) if (r.y <= low && low - r.y < 30 && r.items.some(i => i[1] >= x) && r.items.every(i => i[1] >= x || i[1] + i[3] <= x + 3)) low = r.y - 5;
+  const inside = starts.filter(s => s[1] < x && s[2] < top && s[2] > low);
+  if (inside.length < 3 || inside.some(s => s[1] + s[3] > x + 3)) return [items];
+  const isRight = i => i[1] >= x && i[2] < top && i[2] > low;
+  return [items.filter(i => !isRight(i)), items.filter(isRight)];
+}
 const isShout = t => { const l = t.replace(/[^\p{L}]/gu, ''); return l.length > 3 && l === l.toUpperCase(); };
 
 export function pdfToChordPro(pages) {
-  const out = [];
+  const out = [], made = pages.some(p => p.some(i => i[6]));
   let pending = null, prevY = null, chorus = false;
   const flush = () => { if (pending) { out.push(pending.tokens.map(k => (isChord(strip(k.t)) ? `[${strip(k.t)}]` : k.t)).join(' ')); pending = null; } };
   const setChorus = v => { if (v !== chorus) { if (out.at(-1) !== '') out.push(''); out.push(v ? '{soc}' : '{eoc}'); chorus = v; } };
-  pages.forEach((items, p) => {
+  pages.flatMap((items, p) => columns(items).map(c => [c, p])).forEach(([items, p], n) => {
     prevY = null;
+    if (n && out.length && out.at(-1) !== '') out.push('');
     for (const l of linesFrom(items)) {
       if (p === 0 && l.h >= 15) continue;                    // título
       if (prevY !== null && prevY - l.y > 24) { flush(); if (out.length && out.at(-1) !== '') out.push(''); }
       prevY = l.y;
-      if (l.isChords) { flush(); pending = l; continue; }
-      setChorus(isShout(l.text));
-      if (!pending) { out.push(inlineChords(l.text)); continue; }
+      if (l.isChords) { flush(); if (/\p{L}{4}/u.test(l.text)) setChorus(false); pending = l; continue; }
+      setChorus(made ? l.items.some(i => i[6] === 2) : isShout(l.text));
+      const inline = made ? x => x : inlineChords; // en las hojas propias los acordes van siempre encima
+      if (!pending) { out.push(inline(l.text)); continue; }
       const start = l.text.length - l.text.trimStart().length;
       let s = '', at = 0;
       for (const c of pending.chords) {
@@ -136,7 +180,7 @@ export function pdfToChordPro(pages) {
         i = Math.max(i, at);
         s += l.text.slice(at, i) + `[${c.t}]`; at = i;
       }
-      out.push(inlineChords(s + l.text.slice(at))); pending = null;
+      out.push(inline(s + l.text.slice(at))); pending = null;
     }
     flush();
   });
