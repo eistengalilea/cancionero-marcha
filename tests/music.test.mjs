@@ -59,5 +59,6 @@ test('PDF: acordes mezclados con la letra, sin confundir palabras portuguesas', 
   const one = t => pdfToChordPro([[l(t)]]).trim();
   assert.equal(one('Em ti a vida'), 'Em ti a vida');
   assert.equal(one('E A vida'), 'E A vida');
-  assert.equal(one('Am7 D7 murmurar'), '[Am7] [D7] murmurar');
+  assert.equal(one('D A palavra viva G'), '[D] [A]palavra viva [G]');
+  assert.equal(one('Am7 D7 murmurar'), '[Am7] [D7]murmurar');
 });

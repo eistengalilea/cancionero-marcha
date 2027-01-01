@@ -12,24 +12,26 @@ Cancionero web de Marcha Compostela: 101 canciones del [cancionero de MarCha](ht
 - Desplazamiento automático, columnas, tamaño de texto, impresión y diapositivas con la letra.
 - Afinador, metrónomo y diccionario de acordes.
 
-## Letras y derechos
+## Letras, hojas y audios
 
-Este repositorio **no contiene letras, hojas ni audios**. Solo guarda el índice, la secuencia de acordes de cada canción y los identificadores de los archivos, que se abren desde el Drive público de MarCha. Las obras son de sus autores.
+La página busca cada archivo primero en este repositorio y, si no está, abre el del Drive público de MarCha:
 
-Para ver letra y acordes juntos hay dos caminos:
+| Carpeta | Contenido |
+| --- | --- |
+| `pdf/acordes/` | PDF de letra con acordes. La página lee su texto y coloca cada acorde sobre su sílaba, con cambio de tono. |
+| `pdf/letras/` | PDF de solo letra, para descargar. |
+| `audios/` | MP3. |
 
-1. **En cada dispositivo**: en la canción, descargar la hoja y abrirla en la página. Queda guardada solo en ese navegador.
-2. **Para todo el mundo**: poner una clave de la API de Google Drive en `js/config.js`. La página leerá las hojas directamente de Drive.
-   1. En [Google Cloud](https://console.cloud.google.com/), crear un proyecto y activar *Google Drive API*.
-   2. Crear una clave de API y restringirla a *Google Drive API* y a la dirección de esta página.
-   3. Copiarla en `DRIVE_API_KEY`. La clave es visible en la página, por eso hay que restringirla.
+Los nombres deben ser los mismos que en Drive (están en el README de cada carpeta). El repositorio es público: conviene subir solo obras propias o con permiso de sus autores. GitHub admite 25 MB por archivo desde el navegador y Pages, 1 GB en total.
+
+Como alternativa a `pdf/acordes/`, se puede poner una clave de Google Drive API, restringida a este dominio, en `js/config.js`.
 
 ## Añadir una canción
 
-Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`) y `prog` es la secuencia de acordes:
+Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`), `files` los nombres de los archivos en las carpetas y `prog` es la secuencia de acordes:
 
 ```json
-{"id":"mi-cancion","title":"Mi canción","artist":"Autor","chords":"ID","lyrics":"ID","audio":"ID","tags":["hinos"],"year":"2022-2023","prog":[{"t":"intro","l":["D G D A (2x)"]},{"t":"estrofe","l":["D G"]},{"t":"refrao","l":["G A D"]}]}
+{"id":"mi-cancion","title":"Mi canción","artist":"Autor","chords":"ID","lyrics":"ID","audio":"ID","files":{"chords":"Mi canción (Autor).pdf","audio":"Mi canción (Autor).mp3"},"tags":["hinos"],"year":"2022-2023","prog":[{"t":"intro","l":["D G D A (2x)"]},{"t":"estrofe","l":["D G"]},{"t":"refrao","l":["G A D"]}]}
 ```
 
 `t` puede ser `intro`, `estrofe`, `refrao`, `instrumental` o `final`.

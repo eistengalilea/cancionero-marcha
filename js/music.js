@@ -71,6 +71,10 @@ export function chordsIn(blocks) {
 const DECOR = /^(?:\(?\+\d\)?|\(?\d+\s*[xX]\)?|\(?[xX]\s*\d+\)?|\(?bis\)?|[-–—|\/().,:]+|intro:?|instrumental:?|final:?|solo:?|ponte:?|interl[úu]dio:?)$/i;
 const strip = t => t.replace(/^[([]+(?=[A-G])/, '').replace(/[)\],.;:]+$/, m => (m.includes(')') && t.includes('(') && isChord(t) ? m : ''));
 
+// Anchura aproximada de cada letra: pdf.js solo da la del trozo entero y, sin esto, en líneas
+// largas los acordes se irían a la sílaba de al lado.
+const charWidth = c => /[ilj.,;:'!|’íìI]/.test(c) ? .24 : /[\s()\[\]\-ftr]/.test(c) ? .31 : /[mwMW]/.test(c) ? .83 : /\p{Lu}/u.test(c) ? .62 : .51;
+
 /** items: [texto, x, y, ancho, alto, fuente] tal como los entrega pdf.js */
 export function linesFrom(items) {
   const rows = [];
@@ -84,9 +88,10 @@ export function linesFrom(items) {
     const xs = [];
     let end = null;
     for (const [s, x, , w] of r.items) {
-      const cw = w / Math.max(1, s.length);
+      const cs = [...s].map(charWidth), unit = w / (cs.reduce((a, b) => a + b, 0) || 1);
+      let cx = x;
       if (end !== null && x - end > 1.5 && !text.endsWith(' ')) { text += ' '; xs.push(end); }
-      for (let i = 0; i < s.length; i++) { text += s[i]; xs.push(x + i * cw); }
+      for (let i = 0; i < s.length; i++) { text += s[i]; xs.push(cx); cx += (cs[i] ?? 0) * unit; }
       end = x + w;
     }
     const tokens = [...text.matchAll(/\S+/g)].map(m => ({ t: m[0], x: xs[m.index] }));
@@ -96,10 +101,14 @@ export function linesFrom(items) {
   });
 }
 
-// Acordes escritos dentro de la propia línea de letra. «Em», «E» y «A» sueltos son palabras en portugués.
+// Acordes escritos dentro de la propia línea de letra. «A», «E» y «Em» también son palabras en
+// portugués: solo cuentan como acorde si van pegados a otro acorde seguro.
 function inlineChords(text) {
-  const k = text.split(/(\s+)/), ok = i => k[i] !== undefined && isChord(strip(k[i])), sure = w => /[\d#]|^[ABCDFG]m/.test(w);
-  return k.map((w, i) => (ok(i) && (sure(strip(w)) || ((ok(i - 2) || ok(i + 2)) && [k[i - 2], k[i + 2]].some(x => x && isChord(strip(x)) && (sure(strip(x)) || /^[BCDFG]/.test(x))))) ? `[${strip(w)}]` : w)).join('');
+  const k = text.split(/(\s+)/), ch = k.map(w => (w[0] !== '[' && isChord(strip(w)) ? strip(w) : ''));
+  const sure = c => c && !['A', 'E', 'Em'].includes(c), on = ch.map(sure);
+  for (let pass = 0; pass < 3; pass++) ch.forEach((c, i) => { if (c && !on[i] && (on[i - 2] || on[i + 2])) on[i] = true; });
+  // El acorde se coloca sobre la palabra que le sigue, sin dejar hueco.
+  return k.map((w, i) => on[i] ? `[${ch[i]}]` : /^\s+$/.test(w) && on[i - 1] && k[i + 1] && !on[i + 1] ? '' : w).join('');
 }
 const isShout = t => { const l = t.replace(/[^\p{L}]/gu, ''); return l.length > 3 && l === l.toUpperCase(); };
 
@@ -120,12 +129,14 @@ export function pdfToChordPro(pages) {
       const start = l.text.length - l.text.trimStart().length;
       let s = '', at = 0;
       for (const c of pending.chords) {
-        let i = l.xs.findIndex((x, k) => x >= c.x - 3 && k >= start);
-        if (i < 0) i = l.text.length;
+        let i = -1;
+        // La letra cuyo borde izquierdo cae más cerca del acorde, nunca un espacio.
+        for (let k = start; k < l.text.length; k++) if (l.text[k] !== ' ' && (i < 0 || Math.abs(l.xs[k] - c.x) < Math.abs(l.xs[i] - c.x))) i = k;
+        if (i < 0 || c.x > l.xs[l.text.length - 1] + 12) i = l.text.length;
         i = Math.max(i, at);
         s += l.text.slice(at, i) + `[${c.t}]`; at = i;
       }
-      out.push(s + l.text.slice(at)); pending = null;
+      out.push(inlineChords(s + l.text.slice(at))); pending = null;
     }
     flush();
   });

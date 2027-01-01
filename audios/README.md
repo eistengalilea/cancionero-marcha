@@ -1,0 +1,103 @@
+# Audios
+
+Sube aquí los archivos **con el mismo nombre que tienen en el Drive de MarCha**. La página los usa en cuanto están; los que falten se siguen abriendo desde Drive.
+
+Este repositorio es público: sube solo obras propias de MarCha o con permiso de sus autores.
+
+Los tres audios WMA hay que convertirlos antes a MP3, porque los navegadores no los reproducen.
+
+Nombres que reconoce (93):
+
+- `200 e + Vive o sonho (MarCha).mp3`
+- `A Ti (Ain Karem).mp3`
+- `A ti meu Deus (Frei Fabreti).mp3`
+- `Abrindo Portas (MarCha).mp3`
+- `Adonde acudiré (IXCIS).mp3`
+- `Agarra a Vida (Vida +).mp3`
+- `Agora (Álvaro Fraile).mp3`
+- `Agora - Infantil (Álvaro Faile).mp3`
+- `Ahora (Álvaro Fraile).mp3`
+- `Aleluia (Kairoi).mp3`
+- `Aleluia (Pe. Zeca).mp3`
+- `Aleluia - Os olhos bem abertos (Fábio Oliveira).mp3`
+- `Aleluia, Deus está (Gali Atari e Milk and Honey).mp3`
+- `Aleluia, corrente invertida (a bandAlegre).mp3`
+- `Aliança de Amor entre Tu e Eu (Ir. Glenda).mp3`
+- `Amor com amor se paga (Fábio Oliveira).mp3`
+- `Arrisca na Vida.mp3`
+- `Barefoot (a bandAlegre).mp3`
+- `Boa Noite Maria.mp3`
+- `Caminare (IXCIS).mp3`
+- `Celebrar a Vida (MarCha).mp3`
+- `Com a tua estrela, constrói a paz (MarCha).mp3`
+- `Comei do Pão (Jacgues Berthier).mp3`
+- `Como são belos os pés (Pe. José Luís Souto Coelho).mp3`
+- `Confiarei (Nuno Tovar Lemos).mp3`
+- `Confio em Ti (Brotes de Olivo).mp3`
+- `Considerar-te (a bandAlegre).mp3`
+- `Contigo, um novo começo (Álvaro Fraile).mp3`
+- `Contigo, um novo começo - Infantil (Álvaro Fraile).mp3`
+- `Creio (a bandAlegre).mp3`
+- `Cristo (Kairoi).mp3`
+- `Dar mais (Tomás de Vasoncellos).mp3`
+- `Deixa-te surpreender (MarCha).mp3`
+- `Desde abajo (Ain Karem).mp3`
+- `Desperta (Migueli).mp3`
+- `Deus de Amor (Cântico Litúrgico).mp3`
+- `Dónde el corazón (Álvaro Fraile).mp3`
+- `El calor de la palabra (Brotes de Olivo).mp3`
+- `Em nome do Pai (Paullo Roberto).mp3`
+- `Em ti, a vida! (MarCha).mp3`
+- `En torno al pan (Kairoi).mp3`
+- `Enamorados (a bandAlegre).mp3`
+- `Entrega (Simplus).mp3`
+- `Escuta (MarCha).mp3`
+- `Familia Marista (Kairoi).mp3`
+- `Família em comunhão (Fábio Oliveira).mp3`
+- `Faz o que Deus espera de ti (Pe. João Paulo Vaz).mp3`
+- `Foste exemplo (Fábio Oliveira).mp3`
+- `Gloria (Kairoi).mp3`
+- `Grão de Trigo.mp3`
+- `Hoje Mãe quero cantar.mp3`
+- `Hosana, Eh (Renovamento Carismático Católico).mp3`
+- `Juntos Construimos (MarCha).mp3`
+- `Lua (a bandAlegre).mp3`
+- `MarCha (a bandAlegre).mp3`
+- `Maravilhas fez em mim (Simplus).mp3`
+- `Misericordias Domini (Henrik Jan Botor).mp3`
+- `Muda (MarCha).mp3`
+- `Nas tuas mãos (Fábio Oliveira).mp3`
+- `Necesitamos Hermanos (Kairoi).mp3`
+- `No Princípio (Fábio Oliveira).mp3`
+- `No final, um novo recomeço (Fábio Oliveira).mp3`
+- `Não há caminho (a bandAlegre).mp3`
+- `O Senhor é meu pastor (Pe. Tarcízio Morais).mp3`
+- `Oceans (Ana Isabel Rocha).mp3`
+- `Onde Deus Te Levar (Simplus).mp3`
+- `Oração de São Pedro (Pe. Nuno Tovar Lemos).mp3`
+- `Pai Nosso Galego (Tiago Branco).mp3`
+- `Passo a passo, grão a grão (Verbum Dei).mp3`
+- `Paz cá na terra (Kairoi).mp3`
+- `Perdoa tu (Fábio Oliveira).mp3`
+- `Perdoa, Senhor (Ana Xavier e Rui Falcão).mp3`
+- `Põe o teu coração em Marcha (MarCha).mp3`
+- `Põe-te a caminho (MarCha).mp3`
+- `Quem és tu (a bandAlegre).mp3`
+- `Rumo ao fogo da vida (MarCha).mp3`
+- `Santo - A voz do coração (Fábio Oliveira).mp3`
+- `Se crês em Deus (José Fernandes).mp3`
+- `Sed felices (Ain Karem).mp3`
+- `Semeia Esperança (MarCha).mp3`
+- `Sois a semente (Cesáreo Gabaraín).mp3`
+- `Somos o teu povo pecador.mp3`
+- `Sostenido (a bandAlegre).mp3`
+- `Testamento Espiritual (Kairoi).mp3`
+- `Tú serás hoy Champagnat (Kairoi).mp3`
+- `Uma viagem, uma aventura (MarCha).mp3`
+- `Vive um tempo novo (MarCha).mp3`
+- `Vê mais além (MarCha).mp3`
+- `Água Viva (Ir. Glenda).mp3`
+- `Ámen (Fábio Oliveira).mp3`
+- `É o meu corpo (M. Bebaisieux).mp3`
+- `És a nossa força (a bandAlegre).mp3`
+- `Ó Maria, minha Mãe (Sal da Terra).mp3`

@@ -290,3 +290,4 @@ b,.s-t,.song .s-m em{font-weight:600}
 .dls{display:flex;flex-wrap:wrap;gap:.5rem .6rem;align-items:center;margin:.9rem 0 1rem}.dls span{color:var(--soft);margin-right:.3rem}.dls .btn{min-height:2.5rem;font-size:.95rem}
 .imp summary{cursor:pointer;font-weight:500}.pdf{height:min(92dvh,72rem)}
 @media print{.dls{display:none}}
+.player audio{width:100%;display:block}
