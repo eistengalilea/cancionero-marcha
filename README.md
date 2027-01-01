@@ -28,7 +28,7 @@ Como alternativa a `pdf/acordes/`, se puede poner una clave de Google Drive API,
 
 ## Añadir una canción
 
-Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`), `files` los nombres de los archivos en las carpetas, `repo` los tipos que ya están en el repositorio (`["chords","lyrics"]`), `listen` un enlace externo para escucharla si no hay audio, y `prog` es la secuencia de acordes:
+Añadir una línea a `data/canciones.json`. `chords`, `lyrics` y `audio` son los identificadores de Drive (la parte del enlace entre `/d/` y `/view`), `files` los nombres de los archivos en las carpetas, `repo` los tipos que ya están en el repositorio (`["chords","lyrics"]`), `listen` un enlace de YouTube (se ve en un visualizador junto a la letra) o a un MP3, y `prog` es la secuencia de acordes:
 
 ```json
 {"id":"mi-cancion","title":"Mi canción","artist":"Autor","chords":"ID","lyrics":"ID","audio":"ID","repo":["chords"],"files":{"chords":"Mi canción (Autor).pdf","audio":"Mi canción (Autor).mp3"},"tags":["hinos"],"year":"2022-2023","prog":[{"t":"intro","l":["D G D A (2x)"]},{"t":"estrofe","l":["D G"]},{"t":"refrao","l":["G A D"]}]}

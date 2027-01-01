@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=8';
-import { mark } from './brand.js?v=8';
-import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=8';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=8';
-import { mountTools, stopTools } from './tools.js?v=8';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=8';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=9';
+import { mark } from './brand.js?v=9';
+import { DRIVE_API_KEY, SOURCE_SITE, SUGGEST_FORM } from './config.js?v=9';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=9';
+import { mountTools, stopTools } from './tools.js?v=9';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -194,16 +194,17 @@ async function song(main, id, qs) {
   if (!alive) return;
   const full = !!(DRIVE_API_KEY || fChords), view = { sheet: fChords || (s.chords && drive(s.chords) + 'preview'), lyrics: fLyrics || (s.lyrics && drive(s.lyrics) + 'preview') };
   const st = { tr: ((parseInt(qs.get('t')) || 0) % 12), capo: Math.min(9, Math.max(0, parseInt(qs.get('c')) || 0)), tab: s.prog ? (qs.get('r') ? 'practice' : 'chords') : 'audio', blocks: null, local: false, note: '' };
+  const yt = /youtube\.com\/watch\?v=([\w-]{11})/.exec(s.listen || '')?.[1];
   const lctx = listContext(qs, id);
 
   main.innerHTML = `<article class="wrap sheet">
     ${lctx.html}
     <header class="s-head"><div><h1>${esc(s.title)}</h1><p>${esc(s.artist)}${s.year ? ` · ${t('hino')} ${s.year}` : ''}</p></div>
     <div class="acts"><button class="sq" id="fav">${mark('star')}</button><button class="sq" id="addl" aria-label="${t('addList')}" title="${t('addList')}">${icon('list')}</button><button class="sq" id="share" aria-label="${t('share')}" title="${t('share')}">${icon('share')}</button>${s.prog ? `<button class="sq" id="print" aria-label="${t('print')}" title="${t('print')}">${icon('print')}</button><button class="sq" id="slides" hidden aria-label="${t('slides')}" title="${t('slides')}">${icon('slides')}</button>` : ''}</div></header>
-    ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : s.listen ? `<p class="dls"><a class="btn pri" href="${esc(s.listen)}" target="_blank" rel="noopener">${t('listen')}</a></p>` : ''}
+    ${s.audio ? `<section class="player">${fAudio ? `<audio controls preload="metadata" src="${fAudio}"></audio>` : s.wma ? `<p>${t('wma')}</p><p><a class="btn pri" href="https://drive.google.com/uc?export=download&id=${s.audio}" target="_blank" rel="noopener">${t('dlAudio')}</a></p>` : `<iframe src="${drive(s.audio)}preview" title="${t('audio')}: ${esc(s.title)}" allow="autoplay" loading="lazy"></iframe>`}</section>` : s.listen && !yt ? `<section class="player"><audio controls preload="metadata" src="${esc(s.listen)}"></audio></section>` : ''}
     ${s.prog ? `<div class="seg tabs" role="group">${['chords', 'practice', 'lyrics'].filter(k => k !== 'lyrics' || view.lyrics).map(k => `<button data-tab="${k}">${t(k === 'chords' ? 'both' : k)}</button>`).join('')}</div>
     <p class="dls"><span>${t('dlPdf')}</span><a class="btn" ${fChords ? `href="${fChords}" download` : `href="${dl(s.chords)}"`} target="_blank" rel="noopener">${t('dlChords')}</a>${view.lyrics ? `<a class="btn" ${fLyrics ? `href="${fLyrics}" download` : `href="${dl(s.lyrics)}"`} target="_blank" rel="noopener">${t('lyrics')}</a>` : ''}</p>
-    <div id="bar"></div><div class="cols"><div id="body"></div><aside id="side"></aside></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
+    <div id="bar"></div><div class="cols ${yt ? 'hasv' : ''}"><div id="body"></div><div class="rail">${yt ? `<section class="video" aria-label="${t('video')}"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1" title="${t('video')}: ${esc(s.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><p><a href="${esc(s.listen)}" target="_blank" rel="noopener">${t('openYt')}</a></p></section>` : ''}<aside id="side"></aside></div></div>` : `<p class="empty">${t('onlyAudio')}</p>`}</article>`;
 
   const favBtn = () => { const on = store.get('favs', []).includes(id), b = $('#fav'); b.setAttribute('aria-pressed', on); b.title = on ? t('unfav') : t('fav'); b.setAttribute('aria-label', t('fav')); };
   $('#fav').onclick = () => { const f = store.get('favs', []); store.set('favs', f.includes(id) ? f.filter(x => x !== id) : [...f, id]); favBtn(); };
@@ -290,6 +291,8 @@ async function song(main, id, qs) {
     };
     scrollTimer = requestAnimationFrame(step);
   }
+  // El vídeo se queda fijo justo debajo de la barra de tono al bajar por la letra.
+  if (yt) new ResizeObserver(() => { const b = $('#bar'); if (b) $('.cols').style.setProperty('--bar', (getComputedStyle(b).position === 'sticky' ? b.offsetHeight : 0) + 'px'); }).observe($('#bar'));
   draw();
   const local = store.get('sheet.' + id, null);
   if (local || full) {
