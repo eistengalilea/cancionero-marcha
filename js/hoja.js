@@ -1,7 +1,7 @@
 // Modelo de hoja con la marca MarCha: la misma composición sirve para el PDF y para el Word.
 // Lo usan la página (descargas e impresión) y herramientas/adaptar-pdf.mjs.
-import { parseChordPro, chordsIn, display, fingering, guessKey, isChord } from './music.js?v=21';
-import { mark } from './brand.js?v=21';
+import { parseChordPro, chordsIn, display, fingering, guessKey, isChord } from './music.js?v=22';
+import { mark } from './brand.js?v=22';
 
 let lib, TTF, AZUL, LILA, VERDE, AMARILLO, GRIS, TINTA;
 /** `load(ruta)` devuelve los bytes de un archivo del proyecto. */
