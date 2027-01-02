@@ -3,9 +3,9 @@
 @font-face{font-family:Roboto;src:url(../fonts/roboto.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* Paleta del Manual de la Marca: azul oscuro (principal) y los colores de las violetas. */
 :root{--blue:#312a4e;--lila:#87689b;--nar:#d37d00;--ver:#869830;--yel:#d5a53c;
-  --bg:#fff;--panel:#f1efee;--ink:#312a4e;--soft:#6d5480;--line:#d9d3df;--link:#312a4e;--chord:#7b5a90;--fill:#312a4e;--onfill:#fff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1830;--panel:#312a4e;--ink:#fff;--soft:#c9b6d6;--line:#4d4470;--link:#fff;--chord:#e3bb62;--fill:#fff;--onfill:#312a4e;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#1d1830;--panel:#312a4e;--ink:#fff;--soft:#c9b6d6;--line:#4d4470;--link:#fff;--chord:#e3bb62;--fill:#fff;--onfill:#312a4e;color-scheme:dark}
+  --bg:#fff;--panel:#f1efee;--ink:#312a4e;--soft:#6d5480;--line:#d9d3df;--link:#312a4e;--chord:#7b5a90;--fill:#312a4e;--dock:#1d1830;--onfill:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1830;--panel:#312a4e;--ink:#fff;--soft:#c9b6d6;--line:#4d4470;--link:#fff;--chord:#e3bb62;--fill:#fff;--dock:#fff;--onfill:#312a4e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1d1830;--panel:#312a4e;--ink:#fff;--soft:#c9b6d6;--line:#4d4470;--link:#fff;--chord:#e3bb62;--fill:#fff;--dock:#fff;--onfill:#312a4e;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:5rem}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.5 Montserrat,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column}
@@ -326,7 +326,7 @@ b,.s-t,.song .s-m em{font-weight:600}
 
 /* Botones fijos y ventana lateral */
 .dock{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:6;display:grid;gap:.5rem;padding-right:env(safe-area-inset-right)}
-.dock button{display:grid;justify-items:center;align-content:center;gap:.3rem;width:4.9rem;height:4.1rem;border:0;border-radius:1rem 0 0 1rem;background:var(--fill);color:var(--onfill);font:500 .72rem/1 Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px var(--bg)}
+.dock button{display:grid;justify-items:center;align-content:center;gap:.3rem;width:4.9rem;height:4.1rem;border:0;border-radius:1rem 0 0 1rem;background:var(--dock);color:var(--onfill);font:500 .72rem/1 Montserrat,system-ui,sans-serif;cursor:pointer;box-shadow:0 0 0 1px var(--bg)}
 .dock .ic{width:1.45rem;height:1.45rem}
 .dock button:hover{opacity:.88}.dock [aria-expanded=true]{background:#87689b;color:#fff}
 .dock button:focus-visible{outline:3px solid var(--yel);outline-offset:-5px}
