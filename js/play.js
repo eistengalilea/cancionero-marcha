@@ -1,6 +1,6 @@
 // Modo «Tocar»: recorre los acordes a tiempo, con metrónomo o con los cambios que marca quien toca.
-import { t } from './i18n.js?v=22';
-import { expand, notesOf, parseChord } from './music.js?v=22';
+import { t } from './i18n.js?v=23';
+import { expand, notesOf, parseChord } from './music.js?v=23';
 
 const PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
