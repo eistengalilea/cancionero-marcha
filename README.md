@@ -36,6 +36,10 @@ Añadir una línea a `data/canciones.json`. `lang` es el idioma de la canción (
 
 `t` puede ser `intro`, `estrofe`, `refrao`, `instrumental` o `final`.
 
+## Tutorial
+
+La pestaña Tutorial enseña un vídeo en el idioma de la página. Se indica en `TUTORIAL`, en `js/config.js`, con un enlace de YouTube o un MP4 de la carpeta `videos/` para cada idioma. Si falta uno, sale el de otro idioma con un aviso.
+
 ## Desarrollo
 
 `npm start` abre la página en <http://localhost:8080> y `npm test` ejecuta las pruebas. No hay que compilar nada.

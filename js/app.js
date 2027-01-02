@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=18';
-import { mark } from './brand.js?v=18';
-import { DRIVE_API_KEY, SOCIAL } from './config.js?v=18';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=18';
-import { mountTools } from './tools.js?v=18';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=18';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=19';
+import { mark } from './brand.js?v=19';
+import { DRIVE_API_KEY, SOCIAL, TUTORIAL } from './config.js?v=19';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=19';
+import { mountTools } from './tools.js?v=19';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=19';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -46,9 +46,9 @@ const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON
 
 /* ---------- Marco ---------- */
 function frame(route) {
-  const nav = [['canciones', 'songs'], ['listas', 'lists'], ['herramientas', 'tools']];
+  const nav = [['canciones', 'songs'], ['listas', 'lists'], ['herramientas', 'tools'], ['tutorial', 'tutorial']];
   $('#top').innerHTML = `<a class="skip" href="#main">${t('songs')}</a><a class="brand" href="#/" aria-label="MarCha, ${t('book')}">${mark('word')}<span>${t('book')}</span></a>
-  <nav>${nav.map(([h, k]) => `<a href="#/${h}" ${route === h ? 'aria-current="page"' : ''}>${t(k)}</a>`).join('')}</nav>
+  <nav>${nav.map(([h, k]) => `<a href="#/${h}" ${route === h ? 'aria-current="page"' : ''}>${k === 'lists' ? `<span class="full">${t(k)}</span><span class="abbr" aria-hidden="true">${t('listsShort')}</span>` : t(k)}</a>`).join('')}</nav>
   <div class="top-end"><div class="langs" role="group" aria-label="${t('lang')}">${Object.entries(LANGS).map(([l, [c, n]]) => `<button data-lang="${l}" lang="${l}" title="${n}" aria-label="${n}" aria-pressed="${l === getLang()}">${c}</button>`).join('')}</div><button class="sq" id="theme" aria-label="${t('theme')}" title="${t('theme')}">${icon('theme')}</button></div>`;
   $$('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); render(); });
   $('#theme').onclick = () => {
@@ -74,12 +74,21 @@ function home(main) {
   main.innerHTML = `<section class="hero"><div class="wrap"><div><h1>${t('lead')}</h1>
     <form class="search" role="search">${icon('search')}<input type="search" name="q" placeholder="${t('search')}" aria-label="${t('search')}" autocomplete="off"><button>${t('searchBtn')}</button></form></div>${mark('symbol')}</div></section>
     <div class="wrap">
-    ${recent.length ? `<section><h2>${t('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
-    <section><h2>${t('anthems')}</h2><ol class="way">${anthems.map(s => `<li>${mark('star')}<a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section>
+    <div class="duo${recent.length ? '' : ' one'}">${recent.length ? `<section><h2>${t('recent')}</h2><ul class="songs">${recent.map(row).join('')}</ul></section>` : ''}
+    <section><h2>${t('byLang')}</h2><p class="lgs">${SLANGS.map(l => `<a href="#/canciones?g=${l}"><b>${l === 'x' ? t('otherLang') : LNAME[l]}</b> <small>${groups.filter(g => g.some(s => slang(s) === l)).length}</small></a>`).join('')}</p>
+<p><a class="more" href="#/canciones">${t('all')} (${groups.length})</a></p></section></div>
     <section><h2>${t('browse')}</h2><p class="tiles">${TAGS.map((k, i) => `<a class="k${(i + 2 * Math.floor(i / 5)) % 5}" href="#/canciones?s=${k}"><small>${groups.filter(g => g.some(s => s.tags.includes(k))).length}</small><b>${t(k)}</b></a>`).join('')}</p></section>
-    <section><h2>${t('byLang')}</h2><p class="chips">${SLANGS.map(l => `<a class="chip" href="#/canciones?g=${l}">${l === 'x' ? t('otherLang') : LNAME[l]} <small>${groups.filter(g => g.some(s => slang(s) === l)).length}</small></a>`).join('')}</p>
-    <p><a class="more" href="#/canciones">${t('all')} (${groups.length})</a></p></section></div>`;
+    <section><h2>${t('anthems')}</h2><ol class="way">${anthems.map(s => `<li>${mark('star')}<a href="#/c/${s.id}"><time>${s.year.replace(/-20/, '–')}</time><span>${esc(s.title)}</span></a></li>`).join('')}</ol></section></div>`;
   $('.search', main).onsubmit = e => { e.preventDefault(); location.hash = '#/canciones?q=' + encodeURIComponent(e.target.q.value.trim()); };
+}
+
+/* ---------- Tutorial ---------- */
+// El vídeo sale en el idioma de la página; si ese idioma todavía no tiene, en otro que sí lo tenga.
+function tutorial(main) {
+  const ui = getLang(), l = [ui, 'es', 'pt', 'gl'].find(x => TUTORIAL[x]), v = l && TUTORIAL[l], yt = v && /(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(v)?.[1];
+  main.innerHTML = `<div class="wrap tut"><h1 class="page">${t('tutTitle')}</h1><p>${t('tutLead')}</p>
+    ${!v ? `<div class="soon">${mark('star')}<p>${t('tutSoon')}</p></div>` : yt ? `<iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&playsinline=1" title="${t('tutTitle')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>` : `<video controls playsinline preload="metadata" src="${esc(v)}" aria-label="${t('tutTitle')}"></video>`}
+    ${v && l !== ui ? `<p class="note">${t('tutOther')}</p>` : ''}</div>`;
 }
 
 /* ---------- Índice ---------- */
@@ -275,7 +284,7 @@ function mountCart(root, badge) {
   drawCart();
 }
 async function cartFile(kind, ext, tell) {
-  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=18'), items = []; await m.setup(asset);
+  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=19'), items = []; await m.setup(asset);
   let next = 0, done = 0; tell(0, l.length);
   // De seis en seis, para no pedir todas las hojas a la vez.
   await Promise.all(Array.from({ length: 6 }, async () => {
@@ -335,7 +344,7 @@ async function song(main, id, qs) {
     const chords = kind === 'chords', stat = chords ? fChords : fLyrics, name = s.title.replace(/[\\/:*?"<>|]/g, '') + (chords ? tag() : ` - ${t('lyrics')}`);
     const local = store.get('sheet.' + id, null);
     if (ext === 'pdf' && stat && !local && !(chords && changed())) { const r = await fetch(stat); if (r.ok) return [await r.blob(), name + '.pdf']; }
-    const m = await import('./hoja.js?v=18');
+    const m = await import('./hoja.js?v=19');
     let cho = await sheetText(s, kind);
     cho = chords ? m.mapChords(cho, shape) : m.onlyLyrics(cho);
     await m.setup(asset);
@@ -577,7 +586,7 @@ function render() {
   const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [route, id] = path.split('/'), qs = new URLSearchParams(q), main = $('#main');
   frame(route === 'c' ? 'canciones' : route === 'lista' ? 'listas' : route);
   document.title = 'Cancionero MarCha'; dock();
-  ({ canciones: () => index(main, qs), c: () => song(main, decodeURIComponent(id || ''), qs), listas: () => listsView(main), lista: () => listView(main, id, qs), herramientas: () => tools(main) }[route] || (() => home(main)))();
+  ({ canciones: () => index(main, qs), c: () => song(main, decodeURIComponent(id || ''), qs), listas: () => listsView(main), lista: () => listView(main, id, qs), herramientas: () => tools(main), tutorial: () => tutorial(main) }[route] || (() => home(main)))();
 }
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 
