@@ -1,6 +1,6 @@
 # Cancionero MarCha
 
-Cancionero web de Marcha Compostela: 884 canciones (857 letras, 822 con acordes), a partir del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/) y de los cancioneros «Com Paixão», «GVX DAVIDA», el cancionero comentado de la Pascua Joven, las hojas en Word de MarCha y la bandAlegre, el cancionero de Ain Karem (2019) y siete discos de [Ixcís](https://ixcis.org/discografia). La página está en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
+Cancionero web de Marcha Compostela: 1109 canciones (1088 letras, 1058 con acordes), a partir del [cancionero de MarCha](https://sites.google.com/marchacompostela.org/musicamarcha/) y de los cancioneros «Com Paixão», «GVX DAVIDA», el cancionero comentado de la Pascua Joven, las hojas en Word de MarCha y la bandAlegre, el cancionero de Ain Karem (2019), el Cancioneiro ENJS y siete discos de [Ixcís](https://ixcis.org/discografia). La página está en español, portugués y gallego. Es una página estática, sin servidor ni registro, y se puede instalar en el móvil.
 
 ## Qué hace
 
