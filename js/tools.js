@@ -1,6 +1,6 @@
 // Afinador, metrónomo y diccionario de acordes.
-import { t } from './i18n.js?v=19';
-import { display } from './music.js?v=19';
+import { t } from './i18n.js?v=20';
+import { display } from './music.js?v=20';
 
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
