@@ -1,9 +1,9 @@
-import { t, LANGS, getLang, setLang } from './i18n.js?v=16';
-import { mark } from './brand.js?v=16';
-import { DRIVE_API_KEY, SOCIAL } from './config.js?v=16';
-import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=16';
-import { mountTools } from './tools.js?v=16';
-import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=16';
+import { t, LANGS, getLang, setLang } from './i18n.js?v=17';
+import { mark } from './brand.js?v=17';
+import { DRIVE_API_KEY, SOCIAL } from './config.js?v=17';
+import { pageItems, transpose, display, isChord, parseChordPro, chordsIn, pdfToChordPro, fingering, ukulele, notesOf, guessKey, easyCapo } from './music.js?v=17';
+import { mountTools } from './tools.js?v=17';
+import { mountPlay, stopPlay, decodeTaps, encodeTaps } from './play.js?v=17';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -275,7 +275,7 @@ function mountCart(root, badge) {
   drawCart();
 }
 async function cartFile(kind, ext, tell) {
-  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=16'), items = []; await m.setup(asset);
+  const l = cart(), chords = kind === 'chords', m = await import('./hoja.js?v=17'), items = []; await m.setup(asset);
   let next = 0, done = 0; tell(0, l.length);
   // De seis en seis, para no pedir todas las hojas a la vez.
   await Promise.all(Array.from({ length: 6 }, async () => {
@@ -335,7 +335,7 @@ async function song(main, id, qs) {
     const chords = kind === 'chords', stat = chords ? fChords : fLyrics, name = s.title.replace(/[\\/:*?"<>|]/g, '') + (chords ? tag() : ` - ${t('lyrics')}`);
     const local = store.get('sheet.' + id, null);
     if (ext === 'pdf' && stat && !local && !(chords && changed())) { const r = await fetch(stat); if (r.ok) return [await r.blob(), name + '.pdf']; }
-    const m = await import('./hoja.js?v=16');
+    const m = await import('./hoja.js?v=17');
     let cho = await sheetText(s, kind);
     cho = chords ? m.mapChords(cho, shape) : m.onlyLyrics(cho);
     await m.setup(asset);

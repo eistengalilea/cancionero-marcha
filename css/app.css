@@ -232,7 +232,7 @@ b,.s-t,.song .s-m em{font-weight:600}
 .sq:hover,.top .sq:hover{background:var(--fill);opacity:.85}
 .sq .mk{width:1.45rem;fill:currentColor}
 #fav{background:none;color:var(--ink)}#fav[aria-pressed=true]{background:var(--fill);color:var(--onfill)}
-.hero{background:var(--blue);padding:3.5rem 0}
+.hero{background:#1d1830;padding:3.5rem 0}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4rem;align-items:center}
 .hero .mk{width:clamp(9rem,19vw,14.5rem);fill:#fff}
 .hero h1{font-weight:500;font-size:clamp(1.7rem,4.2vw,2.9rem);letter-spacing:-.01em;line-height:1.18}
